@@ -34,9 +34,28 @@ perf.mark('code/didLoadMainBundle');
 const portable = configurePortable(product);
 
 const args = parseCLIArgs();
+
+// Electron uses the application name to select the macOS Safe Storage service.
+const applicationName = process.env['VSCODE_DEV'] ? product.devUserDataFolderName : product.nameShort;
+if (product.useProfileDataRoot && applicationName) {
+	app.setName(applicationName);
+}
+
+// Set userData path before app 'ready' event
+perf.mark('code/willGetUserDataPath');
+const userDataPath = getUserDataPath(args, product.nameShort ?? 'code-oss-dev', product.devUserDataFolderName);
+if (process.platform === 'win32') {
+	const userDataUNCHost = getUNCHost(userDataPath);
+	if (userDataUNCHost) {
+		addUNCHostToAllowlist(userDataUNCHost); // enables to use UNC paths in userDataPath
+	}
+}
+app.setPath('userData', userDataPath);
+perf.mark('code/didGetUserDataPath');
+
 // Configure static command line arguments
 perf.mark('code/willConfigureCommandlineSwitches');
-const argvConfig = configureCommandlineSwitchesSync(args);
+const argvConfig = configureCommandlineSwitchesSync(args, userDataPath);
 perf.mark('code/didConfigureCommandlineSwitches');
 // Enable sandbox globally unless
 // 1) disabled via command line using either
@@ -54,18 +73,6 @@ if (args.sandbox &&
 	app.commandLine.appendSwitch('no-sandbox');
 	app.commandLine.appendSwitch('disable-gpu-sandbox');
 }
-
-// Set userData path before app 'ready' event
-perf.mark('code/willGetUserDataPath');
-const userDataPath = getUserDataPath(args, product.nameShort ?? 'code-oss-dev', product.devUserDataFolderName);
-if (process.platform === 'win32') {
-	const userDataUNCHost = getUNCHost(userDataPath);
-	if (userDataUNCHost) {
-		addUNCHostToAllowlist(userDataUNCHost); // enables to use UNC paths in userDataPath
-	}
-}
-app.setPath('userData', userDataPath);
-perf.mark('code/didGetUserDataPath');
 
 if (process.platform === 'linux') {
 	const snapName = process.env['SNAP_INSTANCE_NAME'];
@@ -98,11 +105,9 @@ if (args['crash-reporter-directory'] || (argvConfig['enable-crash-reporter'] && 
 }
 perf.mark('code/didStartCrashReporter');
 
-// Set logs path before app 'ready' event if running portable
-// to ensure that no 'logs' folder is created on disk at a
-// location outside of the portable directory
+// Keep Electron's own logs within the profile when it owns desktop state.
 // (https://github.com/microsoft/vscode/issues/56651)
-if (portable.isPortable) {
+if (portable.isPortable || product.useProfileDataRoot) {
 	app.setAppLogsPath(path.join(userDataPath, 'logs'));
 }
 
@@ -248,7 +253,7 @@ async function startup(codeCachePath: string | undefined, nlsConfig: INLSConfigu
 	perf.mark('code/didRunMainBundle');
 }
 
-function configureCommandlineSwitchesSync(cliArgs: NativeParsedArgs) {
+function configureCommandlineSwitchesSync(cliArgs: NativeParsedArgs, userDataPath: string) {
 	const SUPPORTED_ELECTRON_SWITCHES = [
 
 		// alias from us for --disable-gpu
@@ -291,7 +296,7 @@ function configureCommandlineSwitchesSync(cliArgs: NativeParsedArgs) {
 	];
 
 	// Read argv config
-	const argvConfig = readArgvConfigSync();
+	const argvConfig = readArgvConfigSync(userDataPath);
 
 	Object.keys(argvConfig).forEach(argvKey => {
 		const argvValue = argvConfig[argvKey];
@@ -414,10 +419,10 @@ interface IArgvConfig {
 	readonly 'js-flags'?: string;
 }
 
-function readArgvConfigSync(): IArgvConfig {
+function readArgvConfigSync(userDataPath: string): IArgvConfig {
 
 	// Read or create the argv.json config file sync before app('ready')
-	const argvConfigPath = getArgvConfigPath();
+	const argvConfigPath = getArgvConfigPath(userDataPath);
 	let argvConfig: IArgvConfig | undefined = undefined;
 	try {
 		argvConfig = parse(fs.readFileSync(argvConfigPath).toString());
@@ -469,10 +474,14 @@ function createDefaultArgvConfigSync(argvConfigPath: string): void {
 	}
 }
 
-function getArgvConfigPath(): string {
+function getArgvConfigPath(userDataPath: string): string {
 	const vscodePortable = process.env['VSCODE_PORTABLE'];
 	if (vscodePortable) {
 		return path.join(vscodePortable, 'argv.json');
+	}
+
+	if (product.useProfileDataRoot) {
+		return path.join(userDataPath, 'argv.json');
 	}
 
 	let dataFolderName = product.dataFolderName;

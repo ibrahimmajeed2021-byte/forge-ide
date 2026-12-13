@@ -62,6 +62,31 @@ class TestNoEncryptionService implements IEncryptionService {
 suite('secrets', () => {
 	const store = ensureNoDisposablesAreLeakedInTestSuite();
 
+	test('reinitializing without encryption keeps secrets off persistent storage', async () => {
+		class ReinitializableSecretStorageService extends BaseSecretStorageService {
+			override reinitialize(): void { super.reinitialize(); }
+		}
+
+		const persistentStorage = store.add(new InMemoryStorageService());
+		const service = store.add(new ReinitializableSecretStorageService(
+			false,
+			persistentStorage,
+			new TestNoEncryptionService(),
+			store.add(new NullLogService())
+		));
+
+		await service.set('before', 'first fixture');
+		service.reinitialize();
+		await service.set('after', 'second fixture');
+
+		assert.deepStrictEqual({
+			type: service.type,
+			first: await service.get('before'),
+			second: await service.get('after'),
+			persistent: persistentStorage.get(secretStorageKey('after'), StorageScope.APPLICATION)
+		}, { type: 'in-memory', first: 'first fixture', second: 'second fixture', persistent: undefined });
+	});
+
 	suite('BaseSecretStorageService useInMemoryStorage=true', () => {
 		let service: BaseSecretStorageService;
 		let spyEncryptionService: sinon.SinonSpiedInstance<TestEncryptionService>;

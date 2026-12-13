@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { ChildProcess, spawn, SpawnOptions, StdioOptions } from 'child_process';
-import { chmodSync, existsSync, readFileSync, statSync, truncateSync, unlinkSync } from 'fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, statSync, truncateSync, unlinkSync } from 'fs';
 import { homedir, tmpdir } from 'os';
 import { startProfiling, ProfilingSession, Target } from '../../base/node/profiling.js';
 import { Event } from '../../base/common/event.js';
@@ -245,10 +245,12 @@ export async function main(argv: string[]): Promise<void> {
 
 		// Handle --transient option
 		if (args['transient']) {
-			const tempParentDir = randomPath(tmpdir(), 'vscode');
-			const tempUserDataDir = join(tempParentDir, 'data');
+			const tempParentDir = product.useProfileDataRoot
+				? mkdtempSync(join(tmpdir(), `${product.applicationName}-`))
+				: randomPath(tmpdir(), 'vscode');
+			const tempUserDataDir = join(tempParentDir, product.useProfileDataRoot ? 'user-data' : 'data');
 			const tempExtensionsDir = join(tempParentDir, 'extensions');
-			const tempSharedDataDir = join(tempParentDir, 'shared');
+			const tempSharedDataDir = join(tempParentDir, product.useProfileDataRoot ? 'shared-data' : 'shared');
 			const tempAgentPluginsDir = join(tempParentDir, 'agent-plugins');
 			const tempAgentsUserDataDir = join(tempParentDir, 'agents-data');
 			const tempAgentsExtensionsDir = join(tempParentDir, 'agents-extensions');
@@ -260,7 +262,14 @@ export async function main(argv: string[]): Promise<void> {
 			addArg(argv, '--agents-user-data-dir', tempAgentsUserDataDir);
 			addArg(argv, '--agents-extensions-dir', tempAgentsExtensionsDir);
 
-			console.log(`State is temporarily stored. Relaunch this state with: ${product.applicationName} --user-data-dir "${tempUserDataDir}" --extensions-dir "${tempExtensionsDir}" --shared-data-dir "${tempSharedDataDir}" --agent-plugins-dir "${tempAgentPluginsDir}" --agents-user-data-dir "${tempAgentsUserDataDir}" --agents-extensions-dir "${tempAgentsExtensionsDir}"`);
+			let secretStorageOption = '';
+			if (product.useProfileDataRoot) {
+				env['VSCODE_PORTABLE'] = tempParentDir;
+				secretStorageOption = ' --use-inmemory-secretstorage';
+				addArg(argv, '--use-inmemory-secretstorage');
+			}
+
+			console.log(`State is temporarily stored. Relaunch this state with: ${product.applicationName} --user-data-dir "${tempUserDataDir}" --extensions-dir "${tempExtensionsDir}" --shared-data-dir "${tempSharedDataDir}" --agent-plugins-dir "${tempAgentPluginsDir}" --agents-user-data-dir "${tempAgentsUserDataDir}" --agents-extensions-dir "${tempAgentsExtensionsDir}"${secretStorageOption}`);
 		}
 
 		const hasReadStdinArg = args._.some(arg => arg === '-') || args.chat?._.some(arg => arg === '-');

@@ -98,13 +98,20 @@ export abstract class AbstractNativeEnvironmentService implements INativeEnviron
 	get keyboardLayoutResource(): URI { return joinPath(this.userRoamingDataHome, 'keyboardLayout.json'); }
 
 	@memoize
+	private get productDataHome(): URI {
+		return this.productService.useProfileDataRoot
+			? URI.file(this.userDataPath)
+			: joinPath(this.userHome, this.productService.dataFolderName);
+	}
+
+	@memoize
 	get argvResource(): URI {
-		const vscodePortable = env['VSCODE_PORTABLE'];
+		const vscodePortable = this.processEnvironment['VSCODE_PORTABLE'];
 		if (vscodePortable) {
 			return URI.file(join(vscodePortable, 'argv.json'));
 		}
 
-		return joinPath(this.userHome, this.productService.dataFolderName, 'argv.json');
+		return joinPath(this.productDataHome, 'argv.json');
 	}
 
 	@memoize
@@ -140,17 +147,17 @@ export abstract class AbstractNativeEnvironmentService implements INativeEnviron
 			return resolve(cliExtensionsDir);
 		}
 
-		const vscodeExtensions = env['VSCODE_EXTENSIONS'];
+		const vscodeExtensions = this.processEnvironment['VSCODE_EXTENSIONS'];
 		if (vscodeExtensions) {
 			return vscodeExtensions;
 		}
 
-		const vscodePortable = env['VSCODE_PORTABLE'];
+		const vscodePortable = this.processEnvironment['VSCODE_PORTABLE'];
 		if (vscodePortable) {
 			return join(vscodePortable, 'extensions');
 		}
 
-		return joinPath(this.userHome, this.productService.dataFolderName, 'extensions').fsPath;
+		return joinPath(this.productDataHome, 'extensions').fsPath;
 	}
 
 	@memoize
@@ -160,9 +167,13 @@ export abstract class AbstractNativeEnvironmentService implements INativeEnviron
 			return URI.file(resolve(cliSharedDataDir));
 		}
 
-		const vscodePortable = env['VSCODE_PORTABLE'];
+		const vscodePortable = this.processEnvironment['VSCODE_PORTABLE'];
 		if (vscodePortable) {
 			return URI.file(join(vscodePortable, 'shared-data'));
+		}
+
+		if (this.productService.useProfileDataRoot) {
+			return joinPath(this.productDataHome, 'shared-data');
 		}
 
 		return joinPath(this.userHome, this.productService.sharedDataFolderName);
@@ -272,12 +283,12 @@ export abstract class AbstractNativeEnvironmentService implements INativeEnviron
 	@memoize
 	get policyFile(): URI | undefined {
 		if (this.args['__enable-file-policy']) {
-			const vscodePortable = env['VSCODE_PORTABLE'];
+			const vscodePortable = this.processEnvironment['VSCODE_PORTABLE'];
 			if (vscodePortable) {
 				return URI.file(join(vscodePortable, 'policy.json'));
 			}
 
-			return joinPath(this.userHome, this.productService.dataFolderName, 'policy.json');
+			return joinPath(this.productDataHome, 'policy.json');
 		}
 		return undefined;
 	}
@@ -310,7 +321,8 @@ export abstract class AbstractNativeEnvironmentService implements INativeEnviron
 	constructor(
 		private readonly _args: NativeParsedArgs,
 		private readonly paths: INativeEnvironmentPaths,
-		protected readonly productService: IProductService
+		protected readonly productService: IProductService,
+		private readonly processEnvironment = env
 	) { }
 }
 

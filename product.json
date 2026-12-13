@@ -1,10 +1,11 @@
 {
 	"nameShort": "Forge IDE",
 	"nameLong": "Forge IDE",
-	"forgeVersion": "0.1.5",
+	"forgeVersion": "0.1.6",
 	"applicationName": "forge",
 	"dataFolderName": ".forge-ide",
 	"devUserDataFolderName": "Forge IDE Dev",
+	"useProfileDataRoot": true,
 	"sharedDataFolderName": ".forge-ide-shared",
 	"win32MutexName": "forgeide",
 	"licenseName": "MIT",
