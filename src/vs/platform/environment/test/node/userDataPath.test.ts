@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import assert from 'assert';
+import { basename } from '../../../../base/common/path.js';
 import { toDisposable } from '../../../../base/common/lifecycle.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../base/test/common/utils.js';
 import { OPTIONS, parseArgs } from '../../node/argv.js';
@@ -17,6 +18,19 @@ suite('User data path', () => {
 	test('getUserDataPath - default', () => {
 		const path = getUserDataPath(parseArgs(process.argv, OPTIONS), product.nameShort);
 		assert.ok(path.length > 0);
+	});
+
+	test('getUserDataPath - product-specific development folder', () => {
+		const originalDev = process.env['VSCODE_DEV'];
+		store.add(toDisposable(() => {
+			if (originalDev === undefined) {
+				delete process.env['VSCODE_DEV'];
+			} else {
+				process.env['VSCODE_DEV'] = originalDev;
+			}
+		}));
+		process.env['VSCODE_DEV'] = '1';
+		assert.strictEqual(basename(getUserDataPath({ _: [] }, 'Forge IDE', 'Forge IDE Dev')), 'Forge IDE Dev');
 	});
 
 	test('getUserDataPath - portable mode', () => {

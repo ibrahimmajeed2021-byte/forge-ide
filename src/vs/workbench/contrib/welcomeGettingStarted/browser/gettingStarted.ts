@@ -45,6 +45,7 @@ import { ILabelService, Verbosity } from '../../../../platform/label/common/labe
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
 import { Link } from '../../../../platform/opener/browser/link.js';
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
+import { getForgeTagline } from '../../../../platform/product/common/forgeBranding.js';
 import { IProductService } from '../../../../platform/product/common/productService.js';
 import { IQuickInputService } from '../../../../platform/quickinput/common/quickInput.js';
 import { IStorageService, StorageScope, StorageTarget, WillSaveStateReason } from '../../../../platform/storage/common/storage.js';
@@ -948,9 +949,12 @@ export class GettingStartedPage extends EditorPane {
 			onShowOnStartupChanged();
 		}));
 
+		const subtitle = this.productService.forgeVersion
+			? $('p.subtitle.description.forge-tagline', {}, getForgeTagline())
+			: $('p.subtitle.description', {}, localize({ key: 'gettingStarted.editingEvolved', comment: ['Shown as subtitle on the Welcome page.'] }, "Editing evolved"));
 		const header = $('.header', {},
 			$('h1.product-name.caption', {}, this.productService.nameLong),
-			$('p.subtitle.description', {}, localize({ key: 'gettingStarted.editingEvolved', comment: ['Shown as subtitle on the Welcome page.'] }, "Editing evolved"))
+			subtitle
 		);
 
 		const leftColumn = $('.categories-column.categories-column-left', {},);

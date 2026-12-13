@@ -139,7 +139,7 @@ async function main(): Promise<number> {
 		throw new UsageError(options.repo ? `Could not find a Code OSS launcher at ${codeScript}. Pass --repo <vscode-repo-root>.` : `Could not find a vscode checkout in ${repo}. Pass --repo <vscode-repo-root>.`);
 	}
 
-	const sourceUserDataDir = path.resolve(options.sourceUserDataDir ?? process.env.CODE_OSS_DEV_AUTHED_USER_DATA_DIR ?? path.join(os.homedir(), '.vscode-oss-dev'));
+	const sourceUserDataDir = path.resolve(options.sourceUserDataDir ?? process.env.CODE_OSS_DEV_AUTHED_USER_DATA_DIR ?? path.join(os.homedir(), `${readProduct(repo).dataFolderName ?? '.vscode-oss'}-dev`));
 	const sourceProfileExists = await isDirectory(sourceUserDataDir);
 	if (!sourceProfileExists) {
 		log(`no source profile at ${sourceUserDataDir}; launching with an empty isolated profile so the user can sign in.`);
@@ -467,7 +467,7 @@ async function allocatePorts(count: number): Promise<number[]> {
 	}
 }
 
-function readProduct(repo: string): { nameShort: string; sharedDataFolderName?: string } {
+function readProduct(repo: string): { nameShort: string; dataFolderName?: string; sharedDataFolderName?: string } {
 	return JSON.parse(readFileSync(path.join(repo, 'product.json'), 'utf8'));
 }
 

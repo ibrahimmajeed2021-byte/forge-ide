@@ -1,6 +1,7 @@
 {
-	"name": "Code - OSS",
-	"short_name": "Code- OSS",
+	"name": "Forge IDE",
+	"short_name": "Forge IDE",
+	"description": "Your code. Your vision. Your editor.",
 	"start_url": "/",
 	"lang": "en-US",
 	"display": "standalone",

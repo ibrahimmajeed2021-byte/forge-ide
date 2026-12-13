@@ -24,8 +24,8 @@ const cwd = process.env['VSCODE_CWD'] || process.cwd();
  * - respect VSCODE_APPDATA environment variable
  * - respect --user-data-dir CLI argument
  */
-export function getUserDataPath(cliArgs: NativeParsedArgs, productName: string): string {
-	const userDataPath = doGetUserDataPath(cliArgs, productName);
+export function getUserDataPath(cliArgs: NativeParsedArgs, productName: string, devUserDataFolderName = 'code-oss-dev'): string {
+	const userDataPath = doGetUserDataPath(cliArgs, process.env['VSCODE_DEV'] ? devUserDataFolderName : productName);
 	const pathsToResolve = [userDataPath];
 
 	// If the user-data-path is not absolute, make
@@ -42,11 +42,6 @@ export function getUserDataPath(cliArgs: NativeParsedArgs, productName: string):
 }
 
 function doGetUserDataPath(cliArgs: NativeParsedArgs, productName: string): string {
-
-	// 0. Running out of sources has a fixed productName
-	if (process.env['VSCODE_DEV']) {
-		productName = 'code-oss-dev';
-	}
 
 	// 1. Support portable mode
 	const portablePath = process.env['VSCODE_PORTABLE'];
