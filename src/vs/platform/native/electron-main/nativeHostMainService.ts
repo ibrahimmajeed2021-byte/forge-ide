@@ -657,6 +657,9 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 					return;
 				}
 			}
+			if (this.productService.darwinCliName) {
+				throw new Error(localize('shellCommandPathTaken', "The path '{0}' is already in use.", source));
+			}
 		} catch (error) {
 			if (error.code !== 'ENOENT') {
 				throw error; // throw on any error but file not found
@@ -681,7 +684,8 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 		}
 
 		try {
-			const command = `osascript -e "do shell script \\"mkdir -p /usr/local/bin && ln -sf \'${target}\' \'${source}\'\\" with administrator privileges"`;
+			const linkOptions = this.productService.darwinCliName ? '-s' : '-sf';
+			const command = `osascript -e "do shell script \\"mkdir -p /usr/local/bin && ln ${linkOptions} \'${target}\' \'${source}\'\\" with administrator privileges"`;
 			await promisify(exec)(command);
 		} catch (error) {
 			throw new Error(localize('cantCreateBinFolder', "Unable to install the shell command '{0}'.", source));
@@ -689,9 +693,12 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	}
 
 	async uninstallShellCommand(windowId: number | undefined): Promise<void> {
-		const { source } = await this.getShellCommandLink();
+		const { source, target } = await this.getShellCommandLink();
 
 		try {
+			if (this.productService.darwinCliName && await fs.promises.readlink(source) !== target) {
+				throw new Error(localize('shellCommandPathTakenOnUninstall', "Another command uses '{0}'.", source));
+			}
 			await fs.promises.unlink(source);
 		} catch (error) {
 			switch (error.code) {
@@ -726,7 +733,7 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	}
 
 	private async getShellCommandLink(): Promise<{ readonly source: string; readonly target: string }> {
-		const target = resolve(this.environmentMainService.appRoot, 'bin', 'code');
+		const target = resolve(this.environmentMainService.appRoot, 'bin', this.productService.darwinCliName ?? 'code');
 		const source = `/usr/local/bin/${this.productService.applicationName}`;
 
 		// Ensure source exists
@@ -1136,7 +1143,7 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 
 		// macOS
 		if (this.environmentMainService.isBuilt) {
-			return join(this.environmentMainService.appRoot, 'bin', 'code');
+			return join(this.environmentMainService.appRoot, 'bin', this.productService.darwinCliName ?? 'code');
 		}
 
 		return join(this.environmentMainService.appRoot, 'scripts', 'code-cli.sh');

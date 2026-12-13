@@ -29,6 +29,7 @@ import { INotificationService, Severity } from '../../../../platform/notificatio
 import { ConfigurationTarget, IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { defaultInputBoxStyles } from '../../../../platform/theme/browser/defaultStyles.js';
 import product from '../../../../platform/product/common/product.js';
+import { IProductService } from '../../../../platform/product/common/productService.js';
 import { IFileService } from '../../../../platform/files/common/files.js';
 import { IPathService } from '../../../services/path/common/pathService.js';
 import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
@@ -118,6 +119,7 @@ export class OnboardingVariationA extends Disposable implements IOnboardingServi
 
 	private currentStepIndex = 0;
 	private readonly steps = ONBOARDING_STEPS;
+	private readonly welcomeTitle: string;
 	private readonly disposables = this._register(new DisposableStore());
 	private readonly stepDisposables = this._register(new DisposableStore());
 	private previouslyFocusedElement: HTMLElement | undefined;
@@ -149,8 +151,10 @@ export class OnboardingVariationA extends Disposable implements IOnboardingServi
 		@IAccessibilityService private readonly accessibilityService: IAccessibilityService,
 		@IChatMicrosoftSignInProbeService private readonly microsoftSignInProbeService: IChatMicrosoftSignInProbeService,
 		@IWorkspaceTrustManagementService private readonly workspaceTrustManagementService: IWorkspaceTrustManagementService,
+		@IProductService private readonly productService: IProductService,
 	) {
 		super();
+		this.welcomeTitle = localize('onboarding.welcomeTitle', "Welcome to {0}", this.productService.nameLong);
 
 		// Detect currently active theme
 		const currentTheme = this.themeService.getColorTheme();
@@ -182,7 +186,7 @@ export class OnboardingVariationA extends Disposable implements IOnboardingServi
 		this.overlay = append(container, $('.onboarding-a-overlay'));
 		this.overlay.setAttribute('role', 'dialog');
 		this.overlay.setAttribute('aria-modal', 'true');
-		this.overlay.setAttribute('aria-label', localize('onboarding.a.aria', "Welcome to Visual Studio Code"));
+		this.overlay.setAttribute('aria-label', this.welcomeTitle);
 
 		// Card
 		this.card = append(this.overlay, $('.onboarding-a-card'));
@@ -480,12 +484,12 @@ export class OnboardingVariationA extends Disposable implements IOnboardingServi
 		const brand = append(wrapper, $('.onboarding-a-signin-brand'));
 		const brandIcon = append(brand, $('span.onboarding-a-signin-brand-icon'));
 		brandIcon.setAttribute('role', 'img');
-		brandIcon.setAttribute('aria-label', product.nameLong);
+		brandIcon.setAttribute('aria-label', this.productService.nameLong);
 
 		const content = append(wrapper, $('.onboarding-a-signin-content'));
 		const contentMain = append(content, $('.onboarding-a-signin-content-main'));
 		const title = append(contentMain, $('h2.onboarding-a-signin-title'));
-		title.textContent = localize('onboarding.signIn.heroTitle', "Welcome to VS Code");
+		title.textContent = this.welcomeTitle;
 
 		const subtitle = append(contentMain, $('p.onboarding-a-signin-subtitle'));
 		subtitle.textContent = localize('onboarding.signIn.heroSubtitle', "Sign in to use GitHub Copilot.");

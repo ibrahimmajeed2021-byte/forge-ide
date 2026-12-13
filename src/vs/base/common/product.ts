@@ -124,6 +124,9 @@ export interface IProductConfiguration {
 
 	readonly nameShort: string;
 	readonly nameLong: string;
+	readonly forgeVersion?: string;
+	readonly devUserDataFolderName?: string;
+	readonly darwinCliName?: string;
 
 	readonly win32AppUserModelId?: string;
 	readonly win32MutexName?: string;

@@ -22,6 +22,21 @@ suite('Dialog', () => {
 		cpus: []
 	};
 
+	test('includes Forge branding and the upstream version in the About dialog', () => {
+		const productService: IProductService = {
+			_serviceBrand: undefined,
+			...product,
+			nameLong: 'Forge IDE',
+			forgeVersion: '0.1.5',
+			version: '1.149.1'
+		};
+		const { title, details, detailsToCopy } = createNativeAboutDialogDetails(productService, osProperties);
+		const expected = 'Forge IDE 0.1.5\nYour code. Your vision. Your editor.\nBased on Code - OSS\n\nVersion: 1.149.1';
+		assert.strictEqual(title, 'Forge IDE');
+		assert.ok(details.startsWith(expected));
+		assert.ok(detailsToCopy.startsWith(expected));
+	});
+
 	function getCopilotVersionLines(runtime: string, sdk: string): { details: string[]; detailsToCopy: string[] } {
 		const productService: IProductService = {
 			_serviceBrand: undefined,

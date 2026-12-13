@@ -87,6 +87,13 @@
 	font-weight: 200;
 }
 
+.monaco-workbench .part.editor > .content .gettingStartedContainer .subtitle.forge-tagline {
+	font-size: var(--vscode-fontSize-heading2);
+	font-weight: var(--vscode-fontWeight-regular);
+	line-height: normal;
+	margin: 0;
+}
+
 .monaco-workbench .part.editor > .content .gettingStartedContainer h2 {
 	font-weight: 400;
 	margin-top: 0;
@@ -985,7 +992,7 @@
 	line-height: normal;
 }
 
-.monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories > .gettingStartedCategoriesContainer.agents-window-graphic-shown > .header > .subtitle,
+.monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories > .gettingStartedCategoriesContainer.agents-window-graphic-shown > .header > .subtitle:not(.forge-tagline),
 .monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories > .gettingStartedCategoriesContainer.agents-window-graphic-dropped > .footer > .agents-banner > .agents-window-graphic-container {
 	display: none;
 }

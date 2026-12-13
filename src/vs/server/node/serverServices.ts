@@ -309,7 +309,7 @@ export async function setupServerServices(connectionToken: ServerConnectionToken
 		}
 	} else {
 		try {
-			const registryUserDataPath = getUserDataPath({ _: [] }, productService.nameShort);
+			const registryUserDataPath = getUserDataPath({ _: [] }, productService.nameShort, productService.devUserDataFolderName);
 			const host = '127.0.0.1';
 			const connectionToken = generateUuid();
 			let ownPort: Promise<string> | undefined;

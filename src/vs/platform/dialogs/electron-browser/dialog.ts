@@ -7,6 +7,7 @@ import { fromNow } from '../../../base/common/date.js';
 import { isLinuxSnap } from '../../../base/common/platform.js';
 import { localize } from '../../../nls.js';
 import { IOSProperties } from '../../native/common/native.js';
+import { getForgeAboutDetails } from '../../product/common/forgeBranding.js';
 import { IProductService } from '../../product/common/productService.js';
 import { process } from '../../../base/parts/sandbox/electron-browser/globals.js';
 
@@ -42,8 +43,9 @@ export function createNativeAboutDialogDetails(productService: IProductService, 
 		);
 	};
 
-	const details = getDetails(true);
-	const detailsToCopy = getDetails(false);
+	const branding = getForgeAboutDetails(productService);
+	const details = branding + getDetails(true);
+	const detailsToCopy = branding + getDetails(false);
 
 	return {
 		title: productService.nameLong,

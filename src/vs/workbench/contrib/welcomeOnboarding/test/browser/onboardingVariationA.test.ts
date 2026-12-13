@@ -17,6 +17,7 @@ import { TestConfigurationService } from '../../../../../platform/configuration/
 import { IDefaultAccountService } from '../../../../../platform/defaultAccount/common/defaultAccount.js';
 import { IExtensionGalleryService, IExtensionManagementService } from '../../../../../platform/extensionManagement/common/extensionManagement.js';
 import { ILayoutService } from '../../../../../platform/layout/browser/layoutService.js';
+import { IProductService } from '../../../../../platform/product/common/productService.js';
 import { IWorkspaceTrustManagementService } from '../../../../../platform/workspace/common/workspaceTrust.js';
 import { ColorThemeData } from '../../../../services/themes/common/colorThemeData.js';
 import { IWorkbenchThemeService } from '../../../../services/themes/common/workbenchThemeService.js';
@@ -43,6 +44,7 @@ suite('OnboardingVariationA', () => {
 		instantiationService.stub(IConfigurationService, configuration);
 		instantiationService.stub(IWorkspaceTrustManagementService, { isWorkspaceTrusted: () => trusted });
 		instantiationService.stub(IChatMicrosoftSignInProbeService, microsoftSignIn);
+		instantiationService.stub(IProductService, { nameLong: 'Forge Test Editor' });
 		const commandInvoked = new DeferredPromise<void>();
 		const executeCommand = sinon.stub().callsFake(async () => {
 			await commandInvoked.complete();
@@ -59,6 +61,23 @@ suite('OnboardingVariationA', () => {
 		assert.ok(button);
 		button.click();
 	}
+
+	test('the first-launch sign-in dialog uses the product name and retains Copilot attribution', () => {
+		const { container } = createOnboarding();
+		const dialog = container.querySelector('[role="dialog"][aria-modal="true"]');
+		assert.ok(dialog);
+		assert.deepStrictEqual({
+			heading: dialog.querySelector('h2.onboarding-a-signin-title')?.textContent,
+			dialogLabel: dialog.getAttribute('aria-label'),
+			subtitle: dialog.querySelector('.onboarding-a-signin-subtitle')?.textContent,
+			githubOffered: !!dialog.querySelector('button[aria-label="Continue with GitHub"]'),
+		}, {
+			heading: 'Welcome to Forge Test Editor',
+			dialogLabel: 'Welcome to Forge Test Editor',
+			subtitle: 'Sign in to use GitHub Copilot.',
+			githubOffered: true,
+		});
+	});
 
 	test('onboarding keeps all provider choices and waits for shared setup completion', async () => {
 		const f = createOnboarding(undefined, undefined, true, { _serviceBrand: undefined, offerMicrosoftSignIn: constObservable(true), notifySignInShown() { } });

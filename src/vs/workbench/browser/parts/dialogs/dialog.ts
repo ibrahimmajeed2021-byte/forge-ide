@@ -12,6 +12,7 @@ import { IHostService } from '../../../services/host/browser/host.js';
 import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
 import { ResultKind } from '../../../../platform/keybinding/common/keybindingResolver.js';
 import { ILayoutService } from '../../../../platform/layout/browser/layoutService.js';
+import { getForgeAboutDetails } from '../../../../platform/product/common/forgeBranding.js';
 import { IProductService } from '../../../../platform/product/common/productService.js';
 import { defaultButtonStyles, defaultCheckboxStyles, defaultInputBoxStyles, defaultDialogStyles } from '../../../../platform/theme/browser/defaultStyles.js';
 
@@ -63,8 +64,9 @@ export function createBrowserAboutDialogDetails(productService: IProductService)
 		);
 	};
 
-	const details = detailString(true);
-	const detailsToCopy = detailString(false);
+	const branding = getForgeAboutDetails(productService);
+	const details = branding + detailString(true);
+	const detailsToCopy = branding + detailString(false);
 
 	return {
 		title: productService.nameLong,
