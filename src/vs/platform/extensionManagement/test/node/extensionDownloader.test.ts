@@ -13,7 +13,7 @@ import { generateUuid } from '../../../../base/common/uuid.js';
 import { mock } from '../../../../base/test/common/mock.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../base/test/common/utils.js';
 import { INativeEnvironmentService } from '../../../environment/common/environment.js';
-import { ExtensionSignatureVerificationCode, getTargetPlatform, IExtensionGalleryService, IGalleryExtension, IGalleryExtensionAssets, InstallOperation } from '../../common/extensionManagement.js';
+import { ExtensionManagementErrorCode, ExtensionSignatureVerificationCode, getTargetPlatform, IExtensionGalleryService, IGalleryExtension, IGalleryExtensionAssets, InstallOperation } from '../../common/extensionManagement.js';
 import { getGalleryExtensionId } from '../../common/extensionManagementUtil.js';
 import { ExtensionsDownloader } from '../../node/extensionDownloader.js';
 import { IExtensionSignatureVerificationResult, IExtensionSignatureVerificationService } from '../../node/extensionSignatureVerificationService.js';
@@ -138,6 +138,43 @@ suite('ExtensionDownloader Tests', () => {
 		const actual = await testObject.download(aGalleryExtension('a', { isSigned: false }), InstallOperation.Install, true);
 
 		assert.strictEqual(actual.verificationStatus, ExtensionSignatureVerificationCode.NotSigned);
+	});
+
+	test('Open VSX requires a successful verification even when the caller opts out', async () => {
+		const extension = aGalleryExtension('a', { isSigned: true });
+		const testObject = aTestObject({ verificationResult: ExtensionSignatureVerificationCode.SignatureIsInvalid });
+		await assert.rejects(testObject.download(extension, InstallOperation.Update, false, undefined, 'pinned key'), {
+			name: ExtensionManagementErrorCode.OpenVSXSignatureVerificationFailed,
+		});
+		const fileService = instantiationService.get(IFileService);
+		assert.deepStrictEqual((await fileService.resolve(testObject.extensionsDownloadDir)).children, []);
+	});
+
+	test('Open VSX rejects an unsigned extension before downloading', async () => {
+		const testObject = aTestObject({ verificationResult: true });
+		await assert.rejects(testObject.download(aGalleryExtension('a', { isSigned: false }), InstallOperation.Install, false, undefined, 'pinned key'), {
+			name: ExtensionManagementErrorCode.OpenVSXSignatureVerificationFailed,
+		});
+		assert.strictEqual(await instantiationService.get(IFileService).exists(testObject.extensionsDownloadDir), false);
+	});
+
+	test('Open VSX requires an available verifier and deletes both artifacts if it cannot run', async () => {
+		const testObject = aTestObject({ verificationResult: false });
+		await assert.rejects(testObject.download(aGalleryExtension('a', { isSigned: true }), InstallOperation.Install, true, undefined, 'pinned key'), {
+			name: ExtensionManagementErrorCode.OpenVSXSignatureVerificationFailed,
+		});
+		assert.deepStrictEqual((await instantiationService.get(IFileService).resolve(testObject.extensionsDownloadDir)).children, []);
+	});
+
+	test('Open VSX uses separate package files for concurrent acquisitions of the same version', async () => {
+		const testObject = aTestObject({ verificationResult: true });
+		const extension = aGalleryExtension('a', { isSigned: true });
+		const results = await Promise.all([
+			testObject.download(extension, InstallOperation.Install, false, undefined, 'pinned key'),
+			testObject.download(extension, InstallOperation.Install, false, undefined, 'pinned key'),
+		]);
+		assert.notStrictEqual(results[0].location.path, results[1].location.path);
+		assert.deepStrictEqual(results.map(result => result.verificationStatus), [ExtensionSignatureVerificationCode.Success, ExtensionSignatureVerificationCode.Success]);
 	});
 
 	function aTestObject(options: { verificationResult: boolean | string }): ExtensionsDownloader {

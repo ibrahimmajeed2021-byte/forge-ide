@@ -32,6 +32,7 @@ import { ITelemetryService } from '../../telemetry/common/telemetry.js';
 import { IUriIdentityService } from '../../uriIdentity/common/uriIdentity.js';
 import { IUserDataProfilesService } from '../../userDataProfile/common/userDataProfile.js';
 import { escapeUntrustedMarkdown, IMarkdownString, MarkdownString } from '../../../base/common/htmlContent.js';
+import { isOpenVSXGallery } from './extensionGalleryManifest.js';
 
 export type InstallableExtension = { readonly manifest: IExtensionManifest; extension: IGalleryExtension | URI; options: InstallOptions };
 
@@ -290,14 +291,19 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 
 	protected async installExtensions(extensions: InstallableExtension[]): Promise<InstallExtensionResult[]> {
 		const installExtensionResultsMap = new Map<string, InstallExtensionResult & { profileLocation: URI }>();
-		const installingExtensionsMap = new Map<string, { task: IInstallExtensionTask; root: IInstallExtensionTask | undefined; uninstallTaskToWaitFor?: IUninstallExtensionTask }>();
+		const installingExtensionsMap = new Map<string, { task: IInstallExtensionTask; roots: Set<IInstallExtensionTask>; uninstallTaskToWaitFor?: IUninstallExtensionTask }>();
 		const alreadyRequestedInstallations: Promise<ILocalExtension>[] = [];
 
 		const getInstallExtensionTaskKey = (extension: IGalleryExtension, profileLocation: URI) => `${ExtensionKey.create(extension).toString()}-${profileLocation.toString()}`;
 		const createInstallExtensionTask = (manifest: IExtensionManifest, extension: IGalleryExtension | URI, options: InstallExtensionTaskOptions, root: IInstallExtensionTask | undefined): void => {
 			let uninstallTaskToWaitFor;
 			if (!URI.isUri(extension)) {
-				if (installingExtensionsMap.has(`${extension.identifier.id.toLowerCase()}-${options.profileLocation.toString()}`)) {
+				const installation = installingExtensionsMap.get(`${extension.identifier.id.toLowerCase()}-${options.profileLocation.toString()}`);
+				if (installation) {
+					// A dependency task may be shared by several roots. Explicit requests have no owning roots.
+					if (root && installation.roots.size) {
+						installation.roots.add(root);
+					}
 					return;
 				}
 				const existingInstallingExtension = this.installingExtensions.get(getInstallExtensionTaskKey(extension, options.profileLocation));
@@ -331,7 +337,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 			}
 			const installExtensionTask = this.createInstallExtensionTask(manifest, extension, options);
 			const key = `${getGalleryExtensionId(manifest.publisher, manifest.name)}-${options.profileLocation.toString()}`;
-			installingExtensionsMap.set(key, { task: installExtensionTask, root, uninstallTaskToWaitFor });
+			installingExtensionsMap.set(key, { task: installExtensionTask, roots: new Set(root ? [root] : []), uninstallTaskToWaitFor });
 			this._onInstallExtension.fire({ identifier: installExtensionTask.identifier, source: extension, profileLocation: options.profileLocation });
 			this.logService.info('Installing extension:', installExtensionTask.identifier.id, options);
 			// only cache gallery extensions tasks
@@ -410,7 +416,8 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 							preferPreRelease = false;
 						}
 						const installed = await this.getInstalled(undefined, task.options.profileLocation, task.options.productVersion);
-						const allDepsAndPackExtensionsToInstall = await this.getAllDepsAndPackExtensions(task.identifier, task.manifest, preferPreRelease, task.options.productVersion, installed);
+						const requireDependencies = !URI.isUri(task.source) && isOpenVSXGallery(null, task.source);
+						const allDepsAndPackExtensionsToInstall = await this.getAllDepsAndPackExtensions(task.identifier, task.manifest, preferPreRelease, task.options.productVersion, installed, requireDependencies);
 						const options: InstallExtensionTaskOptions = { ...task.options, pinned: false, installGivenVersion: false, context: { ...task.options.context, [EXTENSION_INSTALL_DEP_PACK_CONTEXT]: true } };
 						for (const { gallery, manifest } of distinct(allDepsAndPackExtensionsToInstall, ({ gallery }) => gallery.identifier.id)) {
 							const existing = installed.find(e => areSameExtensions(e.identifier, gallery.identifier));
@@ -443,11 +450,14 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 				createInstallExtensionTask(task.manifest, task.source, { ...task.options, profileLocation }, undefined);
 			}
 
-			// Install extensions in parallel and wait until all extensions are installed / failed
-			await this.joinAllSettled([...installingExtensionsMap.entries()].map(async ([key, { task, uninstallTaskToWaitFor }]) => {
+			const installations = [...installingExtensionsMap.entries()];
+			const runInstall = async ([key, { task, uninstallTaskToWaitFor }]: typeof installations[number], prerequisites?: Promise<void>[]) => {
 				const startTime = new Date().getTime();
 				let local: ILocalExtension;
 				try {
+					if (prerequisites) {
+						await this.joinAllSettled(prerequisites);
+					}
 					if (uninstallTaskToWaitFor) {
 						this.logService.info('Waiting for existing uninstall task to complete before installing', task.identifier.id);
 						try {
@@ -461,6 +471,11 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 					local = await task.run();
 					await this.joinAllSettled(this.participants.map(participant => participant.postInstall(local, task.source, task.options, CancellationToken.None)), ExtensionManagementErrorCode.PostInstall);
 				} catch (e) {
+					if (prerequisites) {
+						// A failed prerequisite can leave the root task unstarted. Release any other callers waiting on it.
+						task.waitUntilTaskIsFinished().catch(() => { });
+						task.cancel();
+					}
 					const error = toExtensionManagementError(e);
 					if (!URI.isUri(task.source)) {
 						reportTelemetry(this.telemetryService, task.operation === InstallOperation.Update ? 'extensionGallery:update' : 'extensionGallery:install', {
@@ -485,6 +500,26 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 					});
 				}
 				installExtensionResultsMap.set(key, { local, identifier: task.identifier, operation: task.operation, source: task.source, context: task.options.context, profileLocation: task.options.profileLocation, applicationScoped: local.isApplicationScoped });
+			};
+
+			// Resolve Open VSX dependencies and packs before replacing the parent in its profile.
+			const started = new Map<IInstallExtensionTask, Promise<void>>();
+			const prerequisites = new Map<IInstallExtensionTask, Promise<void>[]>();
+			for (const installation of installations) {
+				const { task, roots } = installation[1];
+				for (const root of roots) {
+					if (!URI.isUri(root.source) && isOpenVSXGallery(null, root.source)) {
+						const result = started.get(task) ?? runInstall(installation);
+						started.set(task, result);
+						const rootPrerequisites = prerequisites.get(root) ?? [];
+						rootPrerequisites.push(result);
+						prerequisites.set(root, rootPrerequisites);
+					}
+				}
+			}
+			await this.joinAllSettled(installations.map(installation => {
+				const { task } = installation[1];
+				return started.get(task) ?? runInstall(installation, prerequisites.get(task));
 			}));
 
 			if (alreadyRequestedInstallations.length) {
@@ -514,14 +549,15 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 			const getErrorResult = (task: IInstallExtensionTask) => ({ identifier: task.identifier, operation: InstallOperation.Install, source: task.source, context: task.options.context, profileLocation: task.options.profileLocation, error });
 
 			const rollbackTasks: IUninstallExtensionTask[] = [];
-			for (const [key, { task, root }] of installingExtensionsMap) {
+			for (const [key, { task, roots }] of installingExtensionsMap) {
 				const result = installExtensionResultsMap.get(key);
 				if (!result) {
+					task.waitUntilTaskIsFinished().catch(() => { });
 					task.cancel();
 					installExtensionResultsMap.set(key, getErrorResult(task));
 				}
-				// If the extension is installed by a root task and the root task is failed, then uninstall the extension
-				else if (result.local && root && !installExtensionResultsMap.get(`${root.identifier.id.toLowerCase()}-${task.options.profileLocation.toString()}`)?.local) {
+				// Roll back a dependency only if every root that requested it failed.
+				else if (result.local && roots.size && [...roots].every(root => !installExtensionResultsMap.get(`${root.identifier.id.toLowerCase()}-${root.options.profileLocation.toString()}`)?.local)) {
 					rollbackTasks.push(this.createUninstallExtensionTask(result.local, { versionOnly: true, profileLocation: task.options.profileLocation }));
 					installExtensionResultsMap.set(key, getErrorResult(task));
 				}
@@ -651,7 +687,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 		throw error;
 	}
 
-	private async getAllDepsAndPackExtensions(extensionIdentifier: IExtensionIdentifier, manifest: IExtensionManifest, preferPreRelease: boolean, productVersion: IProductVersion, installed: ILocalExtension[]): Promise<{ gallery: IGalleryExtension; manifest: IExtensionManifest }[]> {
+	private async getAllDepsAndPackExtensions(extensionIdentifier: IExtensionIdentifier, manifest: IExtensionManifest, preferPreRelease: boolean, productVersion: IProductVersion, installed: ILocalExtension[], requireDependencies: boolean): Promise<{ gallery: IGalleryExtension; manifest: IExtensionManifest }[]> {
 		if (!this.galleryService.isEnabled()) {
 			return [];
 		}
@@ -680,6 +716,12 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 				const ids = dependenciesAndPackExtensions.filter(id => knownIdentifiers.every(galleryIdentifier => !areSameExtensions(galleryIdentifier, { id })));
 				if (ids.length) {
 					const galleryExtensions = await this.galleryService.getExtensions(ids.map(id => ({ id, preRelease: preferPreRelease })), CancellationToken.None);
+					if (requireDependencies) {
+						const missingDependency = ids.find(id => dependecies.includes(id) && !galleryExtensions.some(extension => areSameExtensions({ id }, extension.identifier)));
+						if (missingDependency) {
+							throw new ExtensionManagementError(nls.localize('openVSXMissingDependency', "The Open VSX extension '{0}' requires '{1}', which is unavailable from the gallery.", extensionIdentifier.id, missingDependency), ExtensionManagementErrorCode.Incompatible);
+						}
+					}
 					for (const galleryExtension of galleryExtensions) {
 						if (knownIdentifiers.find(identifier => areSameExtensions(identifier, galleryExtension.identifier))) {
 							continue;

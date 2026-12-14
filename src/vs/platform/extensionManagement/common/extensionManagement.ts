@@ -540,6 +540,7 @@ export const enum ExtensionManagementErrorCode {
 	PackageNotSigned = 'PackageNotSigned',
 	SignatureVerificationInternal = 'SignatureVerificationInternal',
 	SignatureVerificationFailed = 'SignatureVerificationFailed',
+	OpenVSXSignatureVerificationFailed = 'OpenVSXSignatureVerificationFailed',
 	NotAllowed = 'NotAllowed',
 	Gallery = 'Gallery',
 	Cancelled = 'Cancelled',

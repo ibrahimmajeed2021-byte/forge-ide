@@ -24,6 +24,7 @@ import { FileOperationResult, IFileService, IFileStatWithMetadata, toFileOperati
 import { ILogService } from '../../log/common/log.js';
 import { ITelemetryService } from '../../telemetry/common/telemetry.js';
 import { IUriIdentityService } from '../../uriIdentity/common/uriIdentity.js';
+import { localize } from '../../../nls.js';
 
 type RetryDownloadClassification = {
 	owner: 'sandy081';
@@ -39,6 +40,7 @@ type RetryDownloadEvent = {
 export class ExtensionsDownloader extends Disposable {
 
 	private static readonly SignatureArchiveExtension = '.sigzip';
+	private static readonly OpenVSXDownloadPrefix = '.open-vsx-';
 
 	readonly extensionsDownloadDir: URI;
 	private readonly extensionsTrashDir: URI;
@@ -61,12 +63,16 @@ export class ExtensionsDownloader extends Disposable {
 		this.cleanUpPromise = this.cleanUp();
 	}
 
-	async download(extension: IGalleryExtension, operation: InstallOperation, verifySignature: boolean, clientTargetPlatform?: TargetPlatform): Promise<{ readonly location: URI; readonly verificationStatus: ExtensionSignatureVerificationCode | undefined }> {
+	async download(extension: IGalleryExtension, operation: InstallOperation, verifySignature: boolean, clientTargetPlatform?: TargetPlatform, openVSXPublicKey?: string): Promise<{ readonly location: URI; readonly verificationStatus: ExtensionSignatureVerificationCode | undefined }> {
 		await this.cleanUpPromise;
 
-		const location = await this.downloadVSIX(extension, operation);
+		const openVSX = openVSXPublicKey !== undefined;
+		if (openVSX && !extension.isSigned) {
+			throw new ExtensionManagementError(localize('openVSXExtensionNotSigned', "The Open VSX extension '{0}' does not have a registry signature.", extension.identifier.id), ExtensionManagementErrorCode.OpenVSXSignatureVerificationFailed);
+		}
+		const location = await this.downloadVSIX(extension, operation, openVSX);
 
-		if (!verifySignature) {
+		if (!openVSX && !verifySignature) {
 			return { location, verificationStatus: undefined };
 		}
 
@@ -76,15 +82,12 @@ export class ExtensionsDownloader extends Disposable {
 
 		let signatureArchiveLocation;
 		try {
-			signatureArchiveLocation = await this.downloadSignatureArchive(extension);
-			const verificationStatus = (await this.extensionSignatureVerificationService.verify(extension.identifier.id, extension.version, location.fsPath, signatureArchiveLocation.fsPath, clientTargetPlatform))?.code;
+			signatureArchiveLocation = await this.downloadSignatureArchive(extension, openVSX);
+			const verificationStatus = (await this.extensionSignatureVerificationService.verify(extension.identifier.id, extension.version, location.fsPath, signatureArchiveLocation.fsPath, clientTargetPlatform, openVSXPublicKey))?.code;
+			if (openVSX && verificationStatus !== ExtensionSignatureVerificationCode.Success) {
+				throw new ExtensionManagementError(localize('openVSXVerificationFailed', "Forge could not verify the Open VSX signature for '{0}' ({1}).", extension.identifier.id, verificationStatus ?? ExtensionSignatureVerificationCode.UnknownError), ExtensionManagementErrorCode.OpenVSXSignatureVerificationFailed);
+			}
 			if (verificationStatus === ExtensionSignatureVerificationCode.PackageIsInvalidZip || verificationStatus === ExtensionSignatureVerificationCode.SignatureArchiveIsInvalidZip) {
-				try {
-					// Delete the downloaded vsix if VSIX or signature archive is invalid
-					await this.delete(location);
-				} catch (error) {
-					this.logService.error(error);
-				}
 				throw new ExtensionManagementError(CorruptZipMessage, ExtensionManagementErrorCode.CorruptZip);
 			}
 			return { location, verificationStatus };
@@ -94,6 +97,9 @@ export class ExtensionsDownloader extends Disposable {
 				await this.delete(location);
 			} catch (error) {
 				this.logService.error(error);
+			}
+			if (openVSX && !(error instanceof ExtensionManagementError && error.code === ExtensionManagementErrorCode.OpenVSXSignatureVerificationFailed)) {
+				throw new ExtensionManagementError(localize('openVSXVerificationError', "Forge could not verify the Open VSX signature for '{0}'. {1}", extension.identifier.id, getErrorMessage(error)), ExtensionManagementErrorCode.OpenVSXSignatureVerificationFailed);
 			}
 			throw error;
 		} finally {
@@ -108,11 +114,16 @@ export class ExtensionsDownloader extends Disposable {
 		}
 	}
 
-	private async downloadVSIX(extension: IGalleryExtension, operation: InstallOperation): Promise<URI> {
+	private async downloadVSIX(extension: IGalleryExtension, operation: InstallOperation, openVSX: boolean): Promise<URI> {
 		try {
-			const location = joinPath(this.extensionsDownloadDir, this.getName(extension));
+			// Each Open VSX operation owns the file it verified until extraction or handoff.
+			const location = joinPath(this.extensionsDownloadDir, openVSX ? `${ExtensionsDownloader.OpenVSXDownloadPrefix}${generateUuid()}.vsix` : this.getName(extension));
 			const attempts = await this.doDownload(extension, 'vsix', async () => {
 				await this.downloadFile(extension, location, location => this.extensionGalleryService.download(extension, location, operation));
+				if (openVSX) {
+					// Read the manifest only after verifying the package bytes.
+					return;
+				}
 				try {
 					await this.validate(location.fsPath, 'extension/package.json');
 				} catch (error) {
@@ -138,11 +149,15 @@ export class ExtensionsDownloader extends Disposable {
 		}
 	}
 
-	private async downloadSignatureArchive(extension: IGalleryExtension): Promise<URI> {
+	private async downloadSignatureArchive(extension: IGalleryExtension, openVSX: boolean): Promise<URI> {
 		try {
-			const location = joinPath(this.extensionsDownloadDir, `${this.getName(extension)}${ExtensionsDownloader.SignatureArchiveExtension}`);
+			const name = openVSX ? `${ExtensionsDownloader.OpenVSXDownloadPrefix}${generateUuid()}` : this.getName(extension);
+			const location = joinPath(this.extensionsDownloadDir, `${name}${ExtensionsDownloader.SignatureArchiveExtension}`);
 			const attempts = await this.doDownload(extension, 'sigzip', async () => {
 				await this.extensionGalleryService.downloadSignatureArchive(extension, location);
+				if (openVSX) {
+					return;
+				}
 				try {
 					await this.validate(location.fsPath, '.signature.p7s');
 				} catch (error) {
@@ -233,7 +248,7 @@ export class ExtensionsDownloader extends Disposable {
 	async delete(location: URI): Promise<void> {
 		await this.cleanUpPromise;
 		const trashRelativePath = this.uriIdentityService.extUri.relativePath(this.extensionsDownloadDir, location);
-		if (trashRelativePath) {
+		if (trashRelativePath && !trashRelativePath.startsWith(ExtensionsDownloader.OpenVSXDownloadPrefix)) {
 			await this.fileService.move(location, this.uriIdentityService.extUri.joinPath(this.extensionsTrashDir, trashRelativePath), true);
 		} else {
 			await this.fileService.del(location);
@@ -257,12 +272,18 @@ export class ExtensionsDownloader extends Disposable {
 
 			const folderStat = await this.fileService.resolve(this.extensionsDownloadDir, { resolveMetadata: true });
 			if (folderStat.children) {
+				const staleDownloadCutoff = Date.now() - 24 * 60 * 60 * 1000;
 				const toDelete: URI[] = [];
 				const vsixs: [ExtensionKey, IFileStatWithMetadata][] = [];
 				const signatureArchives: URI[] = [];
 
 				for (const stat of folderStat.children) {
-					if (stat.name.endsWith(ExtensionsDownloader.SignatureArchiveExtension)) {
+					if (stat.name.startsWith(ExtensionsDownloader.OpenVSXDownloadPrefix)) {
+						// A fresh file may belong to another Forge process or a download caller.
+						if (stat.mtime < staleDownloadCutoff) {
+							toDelete.push(stat.resource);
+						}
+					} else if (stat.name.endsWith(ExtensionsDownloader.SignatureArchiveExtension)) {
 						signatureArchives.push(stat.resource);
 					} else {
 						const extension = ExtensionKey.parse(stat.name);

@@ -73,7 +73,7 @@ import { Registry } from '../../../../platform/registry/common/platform.js';
 import { IUpdateService } from '../../../../platform/update/common/update.js';
 import { ActionWithDropdownActionViewItem, IActionWithDropdownActionViewItemOptions } from '../../../../base/browser/ui/dropdown/dropdownActionViewItem.js';
 import { IAuthenticationUsageService } from '../../../services/authentication/browser/authenticationUsageService.js';
-import { IExtensionGalleryManifestService } from '../../../../platform/extensionManagement/common/extensionGalleryManifest.js';
+import { IExtensionGalleryManifestService, isOpenVSXGallery } from '../../../../platform/extensionManagement/common/extensionGalleryManifest.js';
 import { IWorkbenchIssueService } from '../../issue/common/issue.js';
 import { IUserDataProfilesService } from '../../../../platform/userDataProfile/common/userDataProfile.js';
 import { getWorkbenchMenuMotionContextMenuOptions } from '../../../browser/actions/menuMotion.js';
@@ -117,6 +117,11 @@ export class PromptExtensionInstallFailureAction extends Action {
 		}
 
 		this.logService.error(this.error);
+
+		if (this.error.name === ExtensionManagementErrorCode.OpenVSXSignatureVerificationFailed) {
+			await this.dialogService.error(getErrorMessage(this.error));
+			return;
+		}
 
 		if (this.error.name === ExtensionManagementErrorCode.Unsupported) {
 			const productName = isWeb ? localize('VS Code for Web', "{0} for the Web", this.productService.nameLong) : this.productService.nameLong;
@@ -522,7 +527,12 @@ export class InstallAction extends ExtensionAction {
 			return;
 		}
 
-		if (this.extension.gallery && !this.extension.gallery.isSigned && shouldRequireRepositorySignatureFor(this.extension.private, await this.extensionGalleryManifestService.getExtensionGalleryManifest())) {
+		const galleryManifest = this.extension.gallery && !this.extension.gallery.isSigned ? await this.extensionGalleryManifestService.getExtensionGalleryManifest() : null;
+		if (this.extension.gallery && !this.extension.gallery.isSigned && isOpenVSXGallery(galleryManifest, this.extension.gallery)) {
+			await this.dialogService.error(localize('openVSXExtensionNotSigned', "The Open VSX extension '{0}' does not have a registry signature.", this.extension.displayName));
+			return;
+		}
+		if (shouldRequireRepositorySignatureFor(this.extension.private, galleryManifest)) {
 			const { result } = await this.dialogService.prompt({
 				type: Severity.Warning,
 				message: localize('not signed', "'{0}' is an extension from an unknown source. Are you sure you want to install?", this.extension.displayName),

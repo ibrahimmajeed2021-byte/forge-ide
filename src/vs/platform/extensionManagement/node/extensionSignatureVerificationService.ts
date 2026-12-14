@@ -3,8 +3,12 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { createPublicKey, verify as verifySignature } from 'crypto';
+import { promises as fs } from 'fs';
+import { Sequencer } from '../../../base/common/async.js';
 import { getErrorMessage } from '../../../base/common/errors.js';
 import { isDefined } from '../../../base/common/types.js';
+import { buffer, validateZip } from '../../../base/node/zip.js';
 import { TargetPlatform } from '../../extensions/common/extensions.js';
 import { createDecorator } from '../../instantiation/common/instantiation.js';
 import { ILogService, LogLevel } from '../../log/common/log.js';
@@ -31,7 +35,7 @@ export interface IExtensionSignatureVerificationService {
 	 * @param signatureArchiveFilePath The signature archive file path.
 	 * @returns returns the verification result or undefined if the verification was not executed.
 	 */
-	verify(extensionId: string, version: string, vsixFilePath: string, signatureArchiveFilePath: string, clientTargetPlatform?: TargetPlatform): Promise<IExtensionSignatureVerificationResult | undefined>;
+	verify(extensionId: string, version: string, vsixFilePath: string, signatureArchiveFilePath: string, clientTargetPlatform?: TargetPlatform, openVSXPublicKey?: string): Promise<IExtensionSignatureVerificationResult | undefined>;
 }
 
 declare namespace vsceSign {
@@ -52,6 +56,7 @@ export class ExtensionSignatureVerificationService implements IExtensionSignatur
 	declare readonly _serviceBrand: undefined;
 
 	private moduleLoadingPromise: Promise<typeof vsceSign> | undefined;
+	private readonly openVSXVerificationQueue = new Sequencer();
 
 	constructor(
 		@ILogService private readonly logService: ILogService,
@@ -71,23 +76,25 @@ export class ExtensionSignatureVerificationService implements IExtensionSignatur
 		return import(mod);
 	}
 
-	public async verify(extensionId: string, version: string, vsixFilePath: string, signatureArchiveFilePath: string, clientTargetPlatform?: TargetPlatform): Promise<IExtensionSignatureVerificationResult | undefined> {
-		let module: typeof vsceSign;
-
-		try {
-			module = await this.vsceSign();
-		} catch (error) {
-			this.logService.error('Could not load vsce-sign module', getErrorMessage(error));
-			this.logService.info(`Extension signature verification is not done: ${extensionId}`);
-			return undefined;
-		}
-
+	public async verify(extensionId: string, version: string, vsixFilePath: string, signatureArchiveFilePath: string, clientTargetPlatform?: TargetPlatform, openVSXPublicKey?: string): Promise<IExtensionSignatureVerificationResult | undefined> {
 		const startTime = new Date().getTime();
 		let result: ExtensionSignatureVerificationResult;
 
 		try {
 			this.logService.trace(`Verifying extension signature for ${extensionId}...`);
-			result = await module.verify(vsixFilePath, signatureArchiveFilePath, this.logService.getLevel() === LogLevel.Trace);
+			if (openVSXPublicKey !== undefined) {
+				result = await this.openVSXVerificationQueue.queue(() => this.verifyOpenVSX(vsixFilePath, signatureArchiveFilePath, openVSXPublicKey));
+			} else {
+				let module: typeof vsceSign;
+				try {
+					module = await this.vsceSign();
+				} catch (error) {
+					this.logService.error('Could not load vsce-sign module', getErrorMessage(error));
+					this.logService.info(`Extension signature verification is not done: ${extensionId}`);
+					return undefined;
+				}
+				result = await module.verify(vsixFilePath, signatureArchiveFilePath, this.logService.getLevel() === LogLevel.Trace);
+			}
 		} catch (e) {
 			result = {
 				code: ExtensionSignatureVerificationCode.UnknownError,
@@ -132,5 +139,27 @@ export class ExtensionSignatureVerificationService implements IExtensionSignatur
 		});
 
 		return { code: result.code };
+	}
+
+	private async verifyOpenVSX(vsixFilePath: string, signatureArchiveFilePath: string, publicKey: string): Promise<ExtensionSignatureVerificationResult> {
+		const key = createPublicKey(publicKey);
+		if (key.asymmetricKeyType !== 'ed25519') {
+			return { code: ExtensionSignatureVerificationCode.Untrusted, didExecute: false };
+		}
+		// The public registry signs the entire VSIX. Its .p7s entry is a compatibility placeholder.
+		let signature: Buffer;
+		try {
+			await validateZip(signatureArchiveFilePath, { maxEntries: 3, maxUncompressedSize: 16 * 1024 * 1024 });
+			signature = await buffer(signatureArchiveFilePath, '.signature.sig');
+		} catch (error) {
+			return { code: ExtensionSignatureVerificationCode.SignatureArchiveIsUnreadable, didExecute: false, output: getErrorMessage(error) };
+		}
+		// Ed25519 requires the complete message. Bound memory consumption before reading it.
+		const { size } = await fs.stat(vsixFilePath);
+		if (size > 1024 * 1024 * 1024) {
+			return { code: ExtensionSignatureVerificationCode.PackageIsUnreadable, didExecute: false };
+		}
+		const valid = signature.byteLength === 64 && verifySignature(null, await fs.readFile(vsixFilePath), key, signature);
+		return { code: valid ? ExtensionSignatureVerificationCode.Success : ExtensionSignatureVerificationCode.SignatureIsInvalid, didExecute: true };
 	}
 }

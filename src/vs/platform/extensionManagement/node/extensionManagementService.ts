@@ -55,7 +55,7 @@ import { ITelemetryService } from '../../telemetry/common/telemetry.js';
 import { IUriIdentityService } from '../../uriIdentity/common/uriIdentity.js';
 import { IUserDataProfilesService } from '../../userDataProfile/common/userDataProfile.js';
 import { IConfigurationService } from '../../configuration/common/configuration.js';
-import { IExtensionGalleryManifestService } from '../common/extensionGalleryManifest.js';
+import { IExtensionGalleryManifestService, isOpenVSXGallery } from '../common/extensionGalleryManifest.js';
 
 export const INativeServerExtensionManagementService = refineServiceDecorator<IExtensionManagementService, INativeServerExtensionManagementService>(IExtensionManagementService);
 export interface INativeServerExtensionManagementService extends IExtensionManagementService {
@@ -285,8 +285,9 @@ export class ExtensionManagementService extends AbstractExtensionManagementServi
 			}
 			let promise = this.extractingGalleryExtensions.get(extensionKey.toString());
 			if (!promise) {
-				this.extractingGalleryExtensions.set(extensionKey.toString(), promise = this.downloadAndExtractGalleryExtension(extensionKey, extension, operation, options, token));
-				promise.finally(() => this.extractingGalleryExtensions.delete(extensionKey.toString()));
+				promise = this.downloadAndExtractGalleryExtension(extensionKey, extension, operation, options, token)
+					.finally(() => this.extractingGalleryExtensions.delete(extensionKey.toString()));
+				this.extractingGalleryExtensions.set(extensionKey.toString(), promise);
 			}
 			return promise;
 		}, this.extensionsScanner);
@@ -297,26 +298,21 @@ export class ExtensionManagementService extends AbstractExtensionManagementServi
 	}
 
 	private async downloadAndExtractGalleryExtension(extensionKey: ExtensionKey, gallery: IGalleryExtension, operation: InstallOperation, options: InstallExtensionTaskOptions, token: CancellationToken): Promise<ExtractExtensionResult> {
-		const { verificationStatus, location } = await this.downloadExtension(gallery, operation, !options.donotVerifySignature, options.context?.[EXTENSION_INSTALL_CLIENT_TARGET_PLATFORM_CONTEXT] as TargetPlatform | undefined);
+		const { verificationStatus, location, openVSX } = await this.downloadExtension(gallery, operation, !options.donotVerifySignature, options.context?.[EXTENSION_INSTALL_CLIENT_TARGET_PLATFORM_CONTEXT] as TargetPlatform | undefined);
 		try {
 
 			if (token.isCancellationRequested) {
 				throw new CancellationError();
 			}
 
-			// validate manifest
-			const manifest = await getManifest(location.fsPath);
-			if (!new ExtensionKey(gallery.identifier, gallery.version).equals(new ExtensionKey({ id: getGalleryExtensionId(manifest.publisher, manifest.name) }, manifest.version))) {
-				throw new ExtensionManagementError(nls.localize('invalidManifest', "Cannot install '{0}' extension because of manifest mismatch with Marketplace", gallery.identifier.id), ExtensionManagementErrorCode.Invalid);
-			}
-
 			const local = await this.extensionsScanner.extractUserExtension(
 				extensionKey,
 				location.fsPath,
 				false,
-				token);
+				token,
+				openVSX);
 
-			if (verificationStatus !== ExtensionSignatureVerificationCode.Success && this.environmentService.isBuilt) {
+			if (openVSX || (verificationStatus !== ExtensionSignatureVerificationCode.Success && this.environmentService.isBuilt)) {
 				try {
 					await this.extensionsDownloader.delete(location);
 				} catch (e) {
@@ -337,13 +333,20 @@ export class ExtensionManagementService extends AbstractExtensionManagementServi
 		}
 	}
 
-	private async downloadExtension(extension: IGalleryExtension, operation: InstallOperation, verifySignature: boolean, clientTargetPlatform?: TargetPlatform): Promise<{ readonly location: URI; readonly verificationStatus: ExtensionSignatureVerificationCode | undefined }> {
-		if (verifySignature) {
+	private async downloadExtension(extension: IGalleryExtension, operation: InstallOperation, verifySignature: boolean, clientTargetPlatform?: TargetPlatform): Promise<{ readonly location: URI; readonly verificationStatus: ExtensionSignatureVerificationCode | undefined; readonly openVSX: boolean }> {
+		const galleryManifest = await this.extensionGalleryManifestService.getExtensionGalleryManifest();
+		const openVSX = isOpenVSXGallery(galleryManifest, extension);
+		const openVSXPublicKey = openVSX ? this.productService.extensionsGallery?.openVSXSigningPublicKey : undefined;
+		if (openVSX) {
+			if (!openVSXPublicKey) {
+				throw new ExtensionManagementError(nls.localize('openVSXVerificationUnavailable', "Forge has no trusted Open VSX signing key for '{0}'.", extension.identifier.id), ExtensionManagementErrorCode.OpenVSXSignatureVerificationFailed);
+			}
+		} else if (verifySignature) {
 			const value = this.configurationService.getValue(VerifyExtensionSignatureConfigKey);
 			verifySignature = isBoolean(value) ? value : true;
 		}
-		const { location, verificationStatus } = await this.extensionsDownloader.download(extension, operation, verifySignature, clientTargetPlatform);
-		const shouldRequireSignature = shouldRequireRepositorySignatureFor(extension.private, await this.extensionGalleryManifestService.getExtensionGalleryManifest());
+		const { location, verificationStatus } = await this.extensionsDownloader.download(extension, operation, verifySignature, clientTargetPlatform, openVSXPublicKey);
+		const shouldRequireSignature = shouldRequireRepositorySignatureFor(extension.private, galleryManifest);
 
 		if (
 			verificationStatus !== ExtensionSignatureVerificationCode.Success
@@ -381,7 +384,24 @@ export class ExtensionManagementService extends AbstractExtensionManagementServi
 			throw new ExtensionManagementError(nls.localize('signature verification failed', "Signature verification failed with '{0}' error.", verificationStatus), ExtensionManagementErrorCode.SignatureVerificationInternal);
 		}
 
-		return { location, verificationStatus };
+		try {
+			const manifest = await getManifest(location.fsPath);
+			const manifestKey = new ExtensionKey({ id: getGalleryExtensionId(manifest.publisher, manifest.name) }, manifest.version);
+			if (!new ExtensionKey(extension.identifier, extension.version).equals(manifestKey)) {
+				throw new ExtensionManagementError(nls.localize('invalidManifest', "Cannot install '{0}' extension because of manifest mismatch with Marketplace", extension.identifier.id), ExtensionManagementErrorCode.Invalid);
+			}
+		} catch (error) {
+			try {
+				await this.extensionsDownloader.delete(location);
+			} catch (e) {
+				this.logService.warn('Error while deleting the downloaded file', location.toString(), getErrorMessage(e));
+			}
+			throw openVSX
+				? new ExtensionManagementError(nls.localize('openVSXInvalidPackage', "The signed Open VSX package for '{0}' failed validation. {1}", extension.identifier.id, getErrorMessage(error)), ExtensionManagementErrorCode.OpenVSXSignatureVerificationFailed)
+				: toExtensionManagementError(error);
+		}
+
+		return { location, verificationStatus, openVSX };
 	}
 
 	private async extractVSIX(extensionKey: ExtensionKey, location: URI, options: InstallExtensionTaskOptions, token: CancellationToken): Promise<ExtractExtensionResult> {
@@ -617,12 +637,12 @@ export class ExtensionsScanner extends Disposable {
 		return null;
 	}
 
-	async extractUserExtension(extensionKey: ExtensionKey, zipPath: string, removeIfExists: boolean, token: CancellationToken): Promise<ILocalExtension> {
+	async extractUserExtension(extensionKey: ExtensionKey, zipPath: string, removeIfExists: boolean, token: CancellationToken, replaceAfterExtraction = false): Promise<ILocalExtension> {
 		const folderName = extensionKey.toString();
 		const tempLocation = URI.file(path.join(this.extensionsScannerService.userExtensionsLocation.fsPath, `.${generateUuid()}`));
 		const extensionLocation = URI.file(path.join(this.extensionsScannerService.userExtensionsLocation.fsPath, folderName));
 
-		if (await this.fileService.exists(extensionLocation)) {
+		if (!replaceAfterExtraction && await this.fileService.exists(extensionLocation)) {
 			if (!removeIfExists) {
 				try {
 					return await this.scanLocalExtension(extensionLocation, ExtensionType.User);
@@ -672,17 +692,34 @@ export class ExtensionsScanner extends Disposable {
 			}
 
 			// Rename
+			const backup = replaceAfterExtraction && await this.fileService.exists(extensionLocation)
+				? joinPath(this.extensionsScannerService.userExtensionsLocation, `.${generateUuid()}${DELETED_FOLDER_POSTFIX}`)
+				: undefined;
+			if (backup) {
+				await this.rename(extensionLocation.fsPath, backup.fsPath);
+			}
 			try {
 				this.logService.trace(`Started renaming the extension from ${tempLocation.fsPath} to ${extensionLocation.fsPath}`);
 				await this.rename(tempLocation.fsPath, extensionLocation.fsPath);
 				this.logService.info('Renamed to', extensionLocation.fsPath);
 			} catch (error) {
+				if (backup) {
+					await this.rename(backup.fsPath, extensionLocation.fsPath);
+					throw error;
+				}
 				if (error.code === 'ENOTEMPTY') {
 					this.logService.info(`Rename failed because extension was installed by another source. So ignoring renaming.`, extensionKey.id);
 					try { await this.fileService.del(tempLocation, { recursive: true }); } catch (e) { /* ignore */ }
 				} else {
 					this.logService.info(`Rename failed because of ${getErrorMessage(error)}. Deleted from extracted location`, tempLocation);
 					throw error;
+				}
+			}
+			if (backup) {
+				try {
+					await this.fileService.del(backup, { recursive: true });
+				} catch (error) {
+					this.logService.warn('Could not delete the replaced extension', backup.toString(), getErrorMessage(error));
 				}
 			}
 
@@ -1056,6 +1093,7 @@ class InstallExtensionInProfileTask extends AbstractExtensionTask<ILocalExtensio
 		@IUserDataProfilesService private readonly userDataProfilesService: IUserDataProfilesService,
 		@IExtensionsScannerService private readonly extensionsScannerService: IExtensionsScannerService,
 		@IExtensionsProfileScannerService private readonly extensionsProfileScannerService: IExtensionsProfileScannerService,
+		@IExtensionGalleryManifestService private readonly extensionGalleryManifestService: IExtensionGalleryManifestService,
 		@IProductService private readonly productService: IProductService,
 		@ILogService private readonly logService: ILogService,
 	) {
@@ -1092,6 +1130,7 @@ class InstallExtensionInProfileTask extends AbstractExtensionTask<ILocalExtensio
 		};
 
 		let local: ILocalExtension | undefined;
+		let openVSX = false;
 
 		// VSIX
 		if (this.source instanceof URI) {
@@ -1120,6 +1159,7 @@ class InstallExtensionInProfileTask extends AbstractExtensionTask<ILocalExtensio
 
 		// Gallery
 		else {
+			openVSX = isOpenVSXGallery(await this.extensionGalleryManifestService.getExtensionGalleryManifest(), this.source);
 			metadata.id = this.source.identifier.uuid;
 			metadata.publisherId = this.source.publisherId;
 			metadata.publisherDisplayName = this.source.publisherDisplayName;
@@ -1132,12 +1172,14 @@ class InstallExtensionInProfileTask extends AbstractExtensionTask<ILocalExtensio
 				? this.options.preRelease
 				: this.options.installPreReleaseVersion || this.source.properties.isPreReleaseVersion || existingExtension?.preRelease;
 
-			if (existingExtension && existingExtension.type !== ExtensionType.System && existingExtension.manifest.version === this.source.version) {
-				return this.extensionsScanner.updateMetadata(existingExtension, metadata, this.options.profileLocation);
-			}
+			if (!openVSX) {
+				if (existingExtension && existingExtension.type !== ExtensionType.System && existingExtension.manifest.version === this.source.version) {
+					return this.extensionsScanner.updateMetadata(existingExtension, metadata, this.options.profileLocation);
+				}
 
-			// Unset if the extension is uninstalled and return the unset extension.
-			local = await this.unsetIfRemoved(this.extensionKey);
+				// Unset if the extension is uninstalled and return the unset extension.
+				local = await this.unsetIfRemoved(this.extensionKey);
+			}
 		}
 
 		if (token.isCancellationRequested) {
@@ -1148,6 +1190,9 @@ class InstallExtensionInProfileTask extends AbstractExtensionTask<ILocalExtensio
 			const result = await this.extractExtensionFn(this.operation, token);
 			local = result.local;
 			this._verificationStatus = result.verificationStatus;
+		}
+		if (openVSX) {
+			await this.extensionsScanner.unsetExtensionsForRemoval(this.extensionKey);
 		}
 
 		if (this.uriIdentityService.extUri.isEqual(this.userDataProfilesService.defaultProfile.extensionsResource, this.options.profileLocation)) {

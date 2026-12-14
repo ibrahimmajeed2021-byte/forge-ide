@@ -58,7 +58,15 @@ Open **Extensions** with `⌘⇧X` on macOS. Browse the default results, search 
 
 Forge uses the existing proxy and network configuration. If a marketplace request fails, the Extensions view reports the error. Offline, use `@installed` or `@builtin` to browse local extensions, and retry marketplace searches after reconnecting. Manual installation remains available through **Extensions: Install from VSIX…** for trusted, licensed packages. Extension compatibility, publisher trust, signature checks, link warnings and Workspace Trust still apply.
 
-Availability and publication versions depend on what publishers release on Open VSX. The Microsoft Marketplace is outside Forge’s marketplace configuration. v0.2.2 will validate installation and updates, including Open VSX signing and trust. [Marketplace validation report](V0.2.1.md)
+Availability and publication versions depend on what publishers release on Open VSX. The Microsoft Marketplace is outside Forge’s marketplace configuration. [Marketplace validation report](V0.2.1.md)
+
+## Open VSX extension lifecycle
+
+Use **Install** or **Update** in the Extensions view. In the extension’s gear menu, use **Install Another Version** to select a compatible release and **Uninstall** to remove it from the current profile. The CLI also supports `forge --install-extension publisher.name`, `forge --update-extensions`, `forge --list-extensions --show-versions`, and `forge --uninstall-extension publisher.name`.
+
+Forge checks the registry signature before extracting an Open VSX package, including during an update or reinstall. A missing or failed signature stops the operation. Verification is required even when a caller or the general signature setting requests otherwise. A failed verification leaves the installed version in place. Publisher trust and Workspace Trust continue to govern whether the user trusts the publisher and which extensions can run in the workspace.
+
+Open VSX gallery installs need a native extension management service that can verify the VSIX. Desktop Forge can install compatible browser-capable extensions through that service. Browser-only gallery installs are blocked because the web scanner loads individual resources and cannot authenticate them with the VSIX signature. [Signing details and validation](V0.2.2.md)
 
 ## Extension authentication
 

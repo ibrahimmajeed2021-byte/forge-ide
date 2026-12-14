@@ -177,6 +177,7 @@ export interface IProductConfiguration {
 		readonly extensionUrlTemplate?: string;
 		readonly resourceUrlTemplate?: string;
 		readonly nlsBaseUrl?: string;
+		readonly openVSXSigningPublicKey?: string;
 		readonly accessSKUs?: string[];
 		readonly accessScopes?: string[];
 	};
