@@ -73,7 +73,7 @@ export class PartsSplash {
 	}
 
 	private _savePartsSplash() {
-		const theme = this._themeService.getBaseColorTheme();
+		const theme = this._themeService.getColorThemeForSplash();
 		const modernUIShellBackground = theme.getColor(themes.MODERN_UI_SHELL_BACKGROUND);
 		const modernUIInactiveShellBackground = theme.getColor(themes.MODERN_UI_INACTIVE_SHELL_BACKGROUND);
 

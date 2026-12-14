@@ -70,6 +70,7 @@ interface ICachedViewContainer {
 }
 
 export interface IPaneCompositeBarOptions {
+	readonly ariaLabel?: string;
 	readonly partContainerClass: string;
 	readonly pinnedViewContainersKey: string;
 	readonly placeholderViewContainersKey: string;
@@ -154,6 +155,7 @@ export class PaneCompositeBar extends Disposable {
 			icon: this.options.icon,
 			compact: this.options.compact,
 			orientation: this.options.orientation,
+			ariaLabel: this.options.ariaLabel,
 			activityHoverOptions: this.options.activityHoverOptions,
 			preventLoopNavigation: this.options.preventLoopNavigation,
 			openComposite: async (compositeId, preserveFocus) => {

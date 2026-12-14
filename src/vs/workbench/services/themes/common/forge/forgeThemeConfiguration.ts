@@ -42,20 +42,20 @@ Registry.as<IConfigurationRegistry>(Extensions.Configuration).registerConfigurat
 			type: 'string',
 			enum: [...forgeInterfaceStyles],
 			enumItemLabels: [
-				localize('forge.style.off', "Off"),
+				localize('forge.style.off', "Classic"),
 				localize('forge.style.glass', "Forge Glass"),
 				localize('forge.style.minimal', "Forge Minimal"),
 				localize('forge.style.oled', "Forge OLED"),
 			],
-			default: 'off',
-			description: localize('forge.style.description', "Controls the Forge interface style for the title bar, command center, and status bar."),
+			default: 'glass',
+			description: localize('forge.style.description', "Controls the Forge workbench surfaces and recommended palette. Classic restores the original interface and uses the editor theme's syntax unless a Forge syntax mode is explicitly selected."),
 		},
 		[ForgeSettings.Theme]: {
 			type: 'object',
 			default: { version: 1 },
 			additionalProperties: false,
 			required: ['version'],
-			description: localize('forge.theme.description', "Specifies the Forge interface palette and title bar background. The Auto appearance follows the active colour theme."),
+			description: localize('forge.theme.description', "Overrides the recommended Forge interface palette and window background. Leave Appearance unset for the selected style's recommendation. Auto uses the active colour theme's light or dark appearance."),
 			properties: {
 				version: { type: 'integer', enum: [1] },
 				appearance: { type: 'string', enum: [...forgeAppearances] },
@@ -102,7 +102,7 @@ Registry.as<IConfigurationRegistry>(Extensions.Configuration).registerConfigurat
 		},
 		[ForgeSettings.Syntax]: {
 			type: 'object',
-			default: { version: 1, mode: 'theme' },
+			default: { version: 1, mode: 'automatic' },
 			required: ['version'],
 			additionalProperties: false,
 			description: localize('forge.syntax.description', "Controls Forge syntax colours independently of the interface style. Theme uses the active colour theme's syntax rules."),

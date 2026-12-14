@@ -1052,6 +1052,7 @@
 		"--getting-started-focus-outline-radius",
 		"--forge-control-inset",
 		"--forge-control-radius",
+		"--forge-title-image",
 		"--forge-toolbar-block-size",
 		"--forge-toolbar-lane-min",
 		"--forge-toolbar-rail-min",

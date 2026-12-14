@@ -4,8 +4,9 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/sidebarpart.css';
-import './sidebarActions.js';
-import { ActivityBarPosition, IWorkbenchLayoutService, LayoutSettings, Parts, Position as SideBarPosition } from '../../../services/layout/browser/layoutService.js';
+import './media/forgeWorkspace.css';
+import { ForgeWorkspaceChromeContext } from './sidebarActions.js';
+import { ActivityBarPosition, getPrimaryActivityBarPosition, IWorkbenchLayoutService, LayoutSettings, Parts, Position as SideBarPosition } from '../../../services/layout/browser/layoutService.js';
 import { SidebarFocusContext, ActiveViewletContext } from '../../../common/contextkeys.js';
 import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import { IContextMenuService } from '../../../../platform/contextview/browser/contextView.js';
@@ -13,7 +14,7 @@ import { IKeybindingService } from '../../../../platform/keybinding/common/keybi
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
 import { contrastBorder } from '../../../../platform/theme/common/colorRegistry.js';
-import { SIDE_BAR_TITLE_FOREGROUND, SIDE_BAR_TITLE_BORDER, SIDE_BAR_BACKGROUND, SIDE_BAR_FOREGROUND, SIDE_BAR_BORDER, SIDE_BAR_DRAG_AND_DROP_BACKGROUND, ACTIVITY_BAR_BADGE_BACKGROUND, ACTIVITY_BAR_BADGE_FOREGROUND, ACTIVITY_BAR_TOP_FOREGROUND, ACTIVITY_BAR_TOP_ACTIVE_BORDER, ACTIVITY_BAR_TOP_INACTIVE_FOREGROUND, ACTIVITY_BAR_TOP_DRAG_AND_DROP_BORDER } from '../../../common/theme.js';
+import { SIDE_BAR_TITLE_FOREGROUND, SIDE_BAR_TITLE_BORDER, SIDE_BAR_BACKGROUND, SIDE_BAR_FOREGROUND, SIDE_BAR_BORDER, SIDE_BAR_DRAG_AND_DROP_BACKGROUND, ACTIVITY_BAR_BADGE_BACKGROUND, ACTIVITY_BAR_BADGE_FOREGROUND, ACTIVITY_BAR_TOP_FOREGROUND, ACTIVITY_BAR_TOP_ACTIVE_BORDER, ACTIVITY_BAR_TOP_INACTIVE_FOREGROUND, ACTIVITY_BAR_TOP_DRAG_AND_DROP_BORDER, COMMAND_CENTER_ACTIVEFOREGROUND, TITLE_BAR_ACTIVE_FOREGROUND, TITLE_BAR_ACTIVE_BACKGROUND } from '../../../common/theme.js';
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
 import { IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
 import { AnchorAlignment } from '../../../../base/browser/ui/contextview/contextview.js';
@@ -32,10 +33,12 @@ import { IConfigurationService } from '../../../../platform/configuration/common
 import { Action2, IMenuService, MenuId, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { Separator } from '../../../../base/common/actions.js';
 import { ToggleActivityBarVisibilityActionId } from '../../actions/layoutActions.js';
-import { localize2 } from '../../../../nls.js';
+import { localize, localize2 } from '../../../../nls.js';
 import { IHoverService } from '../../../../platform/hover/browser/hover.js';
 import { VisibleViewContainersTracker } from '../visibleViewContainersTracker.js';
 import { Extensions } from '../../panecomposite.js';
+import { forgeWindowChromeClass } from '../../../common/forgeAppearance.js';
+import { IToolBarResponsiveBehaviorOptions } from '../../../../base/browser/ui/toolbar/toolbar.js';
 
 const PRIMARY_SIDE_BAR_SASH_CLASS = 'primary-sidebar-sash';
 
@@ -71,6 +74,8 @@ export class SidebarPart extends AbstractPaneCompositePart {
 	private readonly activityBarPart = this._register(this.instantiationService.createInstance(ActivitybarPart, this.location, this));
 	private readonly visibleViewContainersTracker: VisibleViewContainersTracker;
 	private readonly primarySideBarSashClassDisposable = this._register(new MutableDisposable());
+	private forgeChrome = this.layoutService.mainContainer.classList.contains(forgeWindowChromeClass);
+	private readonly forgeChromeContext = ForgeWorkspaceChromeContext.bindTo(this.contextKeyService);
 
 	//#endregion
 
@@ -116,6 +121,7 @@ export class SidebarPart extends AbstractPaneCompositePart {
 			menuService,
 			configurationService,
 		);
+		this.forgeChromeContext.set(this.forgeChrome);
 
 		// Track visible view containers for auto-hide
 		this.visibleViewContainersTracker = this._register(instantiationService.createInstance(VisibleViewContainersTracker, ViewContainerLocation.Sidebar));
@@ -136,7 +142,7 @@ export class SidebarPart extends AbstractPaneCompositePart {
 
 	private onDidChangeAutoHideViewContainers(e: { before: number; after: number }): void {
 		// Only update if auto-hide is enabled and composite bar position is top/bottom
-		const activityBarPosition = this.configurationService.getValue<ActivityBarPosition>(LayoutSettings.ACTIVITY_BAR_LOCATION);
+		const activityBarPosition = this.activityBarPosition;
 		const autoHide = this.configurationService.getValue<boolean>(LayoutSettings.ACTIVITY_BAR_AUTO_HIDE);
 		if (autoHide && (activityBarPosition === ActivityBarPosition.TOP || activityBarPosition === ActivityBarPosition.BOTTOM)) {
 			const visibleBefore = e.before > 1;
@@ -147,10 +153,10 @@ export class SidebarPart extends AbstractPaneCompositePart {
 		}
 	}
 
-	private onDidChangeActivityBarLocation(): void {
+	private onDidChangeActivityBarLocation(updateOptions = false): void {
 		this.activityBarPart.hide();
 
-		this.updateCompositeBar();
+		this.updateCompositeBar(updateOptions);
 
 		const id = this.getActiveComposite()?.getId();
 		if (id) {
@@ -168,6 +174,13 @@ export class SidebarPart extends AbstractPaneCompositePart {
 		super.updateStyles();
 
 		const container = assertReturnsDefined(this.getContainer());
+		const forgeChrome = this.layoutService.mainContainer.classList.contains(forgeWindowChromeClass);
+		if (this.forgeChrome !== forgeChrome) {
+			this.forgeChrome = forgeChrome;
+			this.forgeChromeContext.set(forgeChrome);
+			this.onDidChangeActivityBarLocation(true);
+			this.toolBar?.relayout();
+		}
 
 		container.style.backgroundColor = this.getColor(SIDE_BAR_BACKGROUND) || '';
 		container.style.color = this.getColor(SIDE_BAR_FOREGROUND) || '';
@@ -203,6 +216,15 @@ export class SidebarPart extends AbstractPaneCompositePart {
 		return this.layoutService.getSideBarPosition() === SideBarPosition.LEFT ? AnchorAlignment.LEFT : AnchorAlignment.RIGHT;
 	}
 
+	protected override getToolbarResponsiveBehavior(): IToolBarResponsiveBehaviorOptions {
+		return {
+			enabled: true,
+			kind: 'all',
+			reserveMinWidth: false,
+			getAvailableWidth: () => this.forgeChrome ? (this.toolBar?.getElement().clientWidth ?? Number.POSITIVE_INFINITY) : Number.POSITIVE_INFINITY,
+		};
+	}
+
 	protected override createCompositeBar(): ActivityBarCompositeBar {
 		return this.instantiationService.createInstance(ActivityBarCompositeBar, ViewContainerLocation.Sidebar, this.getCompositeBarOptions(), this.partId, this, undefined);
 	}
@@ -216,6 +238,7 @@ export class SidebarPart extends AbstractPaneCompositePart {
 			icon: true,
 			orientation: ActionsOrientation.HORIZONTAL,
 			recomputeSizes: true,
+			ariaLabel: this.forgeChrome ? localize('forge.workspace.views', "Workspace Views") : undefined,
 			activityHoverOptions: {
 				position: () => this.getCompositeBarPosition() === CompositeBarPosition.BOTTOM ? HoverPosition.ABOVE : HoverPosition.BELOW,
 			},
@@ -232,11 +255,11 @@ export class SidebarPart extends AbstractPaneCompositePart {
 			iconSize: 16,
 			overflowActionSize: 30,
 			colors: theme => ({
-				activeBackgroundColor: theme.getColor(SIDE_BAR_BACKGROUND),
-				inactiveBackgroundColor: theme.getColor(SIDE_BAR_BACKGROUND),
-				activeBorderBottomColor: theme.getColor(ACTIVITY_BAR_TOP_ACTIVE_BORDER),
-				activeForegroundColor: theme.getColor(ACTIVITY_BAR_TOP_FOREGROUND),
-				inactiveForegroundColor: theme.getColor(ACTIVITY_BAR_TOP_INACTIVE_FOREGROUND),
+				activeBackgroundColor: theme.getColor(this.forgeChrome ? TITLE_BAR_ACTIVE_BACKGROUND : SIDE_BAR_BACKGROUND),
+				inactiveBackgroundColor: theme.getColor(this.forgeChrome ? TITLE_BAR_ACTIVE_BACKGROUND : SIDE_BAR_BACKGROUND),
+				activeBorderBottomColor: this.forgeChrome ? undefined : theme.getColor(ACTIVITY_BAR_TOP_ACTIVE_BORDER),
+				activeForegroundColor: theme.getColor(this.forgeChrome ? COMMAND_CENTER_ACTIVEFOREGROUND : ACTIVITY_BAR_TOP_FOREGROUND),
+				inactiveForegroundColor: theme.getColor(this.forgeChrome ? TITLE_BAR_ACTIVE_FOREGROUND : ACTIVITY_BAR_TOP_INACTIVE_FOREGROUND),
 				badgeBackground: theme.getColor(ACTIVITY_BAR_BADGE_BACKGROUND),
 				badgeForeground: theme.getColor(ACTIVITY_BAR_BADGE_FOREGROUND),
 				dragAndDropBorder: theme.getColor(ACTIVITY_BAR_TOP_DRAG_AND_DROP_BORDER)
@@ -246,7 +269,7 @@ export class SidebarPart extends AbstractPaneCompositePart {
 	}
 
 	protected shouldShowCompositeBar(): boolean {
-		const activityBarPosition = this.configurationService.getValue<ActivityBarPosition>(LayoutSettings.ACTIVITY_BAR_LOCATION);
+		const activityBarPosition = this.activityBarPosition;
 		if (activityBarPosition !== ActivityBarPosition.TOP && activityBarPosition !== ActivityBarPosition.BOTTOM) {
 			return false;
 		}
@@ -271,11 +294,15 @@ export class SidebarPart extends AbstractPaneCompositePart {
 			return false;
 		}
 
-		return this.configurationService.getValue(LayoutSettings.ACTIVITY_BAR_LOCATION) !== ActivityBarPosition.HIDDEN;
+		return this.activityBarPosition === ActivityBarPosition.DEFAULT;
+	}
+
+	private get activityBarPosition(): ActivityBarPosition {
+		return getPrimaryActivityBarPosition(this.configurationService, this.forgeChrome);
 	}
 
 	protected getCompositeBarPosition(): CompositeBarPosition {
-		const activityBarPosition = this.configurationService.getValue<ActivityBarPosition>(LayoutSettings.ACTIVITY_BAR_LOCATION);
+		const activityBarPosition = this.activityBarPosition;
 		switch (activityBarPosition) {
 			case ActivityBarPosition.TOP: return CompositeBarPosition.TOP;
 			case ActivityBarPosition.BOTTOM: return CompositeBarPosition.BOTTOM;
@@ -295,9 +322,10 @@ export class SidebarPart extends AbstractPaneCompositePart {
 	private getRememberedActivityBarVisiblePosition(): ActivityBarPosition {
 		const activityBarPosition = this.storageService.get(LayoutSettings.ACTIVITY_BAR_LOCATION, StorageScope.PROFILE);
 		switch (activityBarPosition) {
+			case ActivityBarPosition.DEFAULT: return ActivityBarPosition.DEFAULT;
 			case ActivityBarPosition.TOP: return ActivityBarPosition.TOP;
 			case ActivityBarPosition.BOTTOM: return ActivityBarPosition.BOTTOM;
-			default: return ActivityBarPosition.DEFAULT;
+			default: return ActivityBarPosition.AUTO;
 		}
 	}
 
@@ -321,6 +349,9 @@ export class SidebarPart extends AbstractPaneCompositePart {
 		}
 
 		if (this.shouldShowCompositeBar()) {
+			if (!this.layoutService.isVisible(Parts.SIDEBAR_PART)) {
+				this.layoutService.setPartHidden(false, Parts.SIDEBAR_PART);
+			}
 			this.focusCompositeBar();
 		} else {
 			if (!this.layoutService.isVisible(Parts.ACTIVITYBAR_PART)) {

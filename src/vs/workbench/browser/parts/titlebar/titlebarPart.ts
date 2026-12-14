@@ -24,7 +24,7 @@ import { CustomMenubarControl } from './menubarControl.js';
 import { IInstantiationService, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
 import { Emitter, Event } from '../../../../base/common/event.js';
 import { IStorageService, StorageScope } from '../../../../platform/storage/common/storage.js';
-import { Parts, IWorkbenchLayoutService, ActivityBarPosition, LayoutSettings, EditorActionsLocation, EditorTabsMode, isCompactMenuInTitlebar } from '../../../services/layout/browser/layoutService.js';
+import { Parts, IWorkbenchLayoutService, ActivityBarPosition, getPrimaryActivityBarPosition, LayoutSettings, EditorActionsLocation, EditorTabsMode, isCompactMenuInTitlebar } from '../../../services/layout/browser/layoutService.js';
 import { createActionViewItem, fillInActionBarActions } from '../../../../platform/actions/browser/menuEntryActionViewItem.js';
 import { Action2, IMenu, IMenuService, MenuId, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { IContextKey, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
@@ -59,7 +59,7 @@ import { safeIntl } from '../../../../base/common/date.js';
 import { IsCompactTitleBarContext, TitleBarVisibleContext } from '../../../common/contextkeys.js';
 import { ServiceCollection } from '../../../../platform/instantiation/common/serviceCollection.js';
 import { WORKBENCH_MENU_MOTION_CLASS, workbenchMenuCloseAnimation } from '../../actions/menuMotion.js';
-import { forgeWindowChromeClass } from '../../../services/themes/browser/forgeWorkbenchAppearance.js';
+import { forgeWindowChromeClass } from '../../../common/forgeAppearance.js';
 import { forgeToolbarOverflow } from './forgeToolbar.js';
 
 export interface ITitleVariable {
@@ -302,6 +302,7 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 
 	private readonly isAuxiliary: boolean;
 	private isCompact = false;
+	private forgeChrome = false;
 	private forgeToolbarEnabled = false;
 
 	private readonly isCompactContextKey: IContextKey<boolean>;
@@ -443,7 +444,7 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 	 */
 	private updateMenubarInstallation(): void {
 		const canInstall = !this.isAuxiliary && !hasNativeMenu(this.configurationService, this.titleBarStyle) && this.supportsCustomMenubar;
-		const wantCompact = isCompactMenuInTitlebar(this.configurationService);
+		const wantCompact = isCompactMenuInTitlebar(this.configurationService, this.forgeChrome);
 		const wanted = canInstall && (this.currentMenubarVisibility !== 'compact' || wantCompact);
 
 		if (wanted) {
@@ -469,7 +470,7 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 			return; // If the menubar is already installed, skip
 		}
 
-		this.installedCompactMenubar = isCompactMenuInTitlebar(this.configurationService);
+		this.installedCompactMenubar = isCompactMenuInTitlebar(this.configurationService, this.forgeChrome);
 
 		const customMenubar = this.instantiationService.createInstance(CustomMenubarControl);
 		this.customMenubar.value = customMenubar;
@@ -517,7 +518,8 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 	protected override createContentArea(parent: HTMLElement): HTMLElement {
 		this.element = parent;
 		this.rootContainer = append(parent, $('.titlebar-container'));
-		this.forgeToolbarEnabled = this.shouldUseForgeToolbar();
+		this.forgeChrome = this.hasForgeChrome();
+		this.forgeToolbarEnabled = isMacintosh && isNative && this.forgeChrome;
 		// Measure in the render phase so DOM reads do not force layout during startup.
 		this.titleBarToolBarOverflowScheduler = this._register(new AnimationFrameScheduler(this.rootContainer, () => this.updateTitleBarToolBarOverflow()));
 
@@ -938,21 +940,29 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 		}
 	}
 
-	private shouldUseForgeToolbar(): boolean {
-		return isMacintosh && isNative && !this.isAuxiliary && !this.environmentService.isSessionsWindow
+	private hasForgeChrome(): boolean {
+		return !this.isAuxiliary && !this.environmentService.isSessionsWindow
 			&& this.layoutService.getContainer(this.targetWindow).classList.contains(forgeWindowChromeClass);
 	}
 
 	private updateForgeToolbar(): void {
-		const enabled = this.shouldUseForgeToolbar();
-		if (this.forgeToolbarEnabled === enabled) {
+		const forgeChrome = this.hasForgeChrome();
+		if (this.forgeChrome === forgeChrome) {
 			return;
 		}
+		this.forgeChrome = forgeChrome;
+		const enabled = isMacintosh && isNative && forgeChrome;
+		const toolbarChanged = this.forgeToolbarEnabled !== enabled;
 		this.forgeToolbarEnabled = enabled;
-		this.createTitle();
+		this.updateMenubarInstallation();
+		if (toolbarChanged) {
+			this.createTitle();
+		}
 		if (this.actionToolBarElement) {
-			this.createActionToolBar();
-			this.createActionToolBarMenus({ editorActions: true });
+			if (toolbarChanged) {
+				this.createActionToolBar();
+			}
+			this.createActionToolBarMenus({ editorActions: toolbarChanged, activityActions: true });
 		}
 		this.titleBarToolBarOverflowScheduler.schedule();
 	}
@@ -994,7 +1004,7 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 	}
 
 	private get activityActionsEnabled(): boolean {
-		const activityBarPosition = this.configurationService.getValue<ActivityBarPosition>(LayoutSettings.ACTIVITY_BAR_LOCATION);
+		const activityBarPosition = getPrimaryActivityBarPosition(this.configurationService, this.forgeChrome);
 		return !this.isCompact && !this.isAuxiliary && (activityBarPosition === ActivityBarPosition.TOP || activityBarPosition === ActivityBarPosition.BOTTOM);
 	}
 
@@ -1003,7 +1013,7 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 	}
 
 	get hasZoomableElements(): boolean {
-		const hasMenubar = !(this.currentMenubarVisibility === 'hidden' || (this.currentMenubarVisibility === 'compact' && !isCompactMenuInTitlebar(this.configurationService)) || (!isWeb && isMacintosh));
+		const hasMenubar = !(this.currentMenubarVisibility === 'hidden' || (this.currentMenubarVisibility === 'compact' && !isCompactMenuInTitlebar(this.configurationService, this.forgeChrome)) || (!isWeb && isMacintosh));
 		const hasCommandCenter = this.isCommandCenterVisible;
 		const hasToolBarActions = this.globalActionsEnabled || this.layoutControlEnabled || this.editorActionsEnabled || this.activityActionsEnabled;
 		return hasMenubar || hasCommandCenter || hasToolBarActions;

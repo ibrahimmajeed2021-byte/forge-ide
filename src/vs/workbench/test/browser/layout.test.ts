@@ -14,15 +14,86 @@ import { Emitter, Event } from '../../../base/common/event.js';
 import { toDisposable } from '../../../base/common/lifecycle.js';
 import { mock, upcastPartial } from '../../../base/test/common/mock.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../base/test/common/utils.js';
-import { Layout } from '../../browser/layout.js';
+import { Layout, LayoutStateModel } from '../../browser/layout.js';
 import { Part, updateSashEndpoints } from '../../browser/part.js';
-import { IPartsLayoutState, PanelAlignment, Parts, Position, positionToString } from '../../services/layout/browser/layoutService.js';
+import { ActivityBarPosition, getPrimaryActivityBarPosition, IPartsLayoutState, LayoutSettings, PanelAlignment, Parts, Position, positionToString } from '../../services/layout/browser/layoutService.js';
 import { NullExtensionService } from '../../services/extensions/common/extensions.js';
 import { NullTelemetryService } from '../../../platform/telemetry/common/telemetryUtils.js';
 import { Registry } from '../../../platform/registry/common/platform.js';
 import { Extensions as ViewExtensions, IViewDescriptor, IViewsRegistry, ViewContainer, ViewContainerLocation } from '../../common/views.js';
+import { InMemoryStorageService, StorageScope, StorageTarget } from '../../../platform/storage/common/storage.js';
+import { IWorkspaceContextService, WorkbenchState } from '../../../platform/workspace/common/workspace.js';
+import { IBrowserWorkbenchEnvironmentService } from '../../services/environment/browser/environmentService.js';
+import { Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../platform/configuration/common/configurationRegistry.js';
+import { TestConfigurationService } from '../../../platform/configuration/test/common/testConfigurationService.js';
+import { forgeWindowChromeClass } from '../../common/forgeAppearance.js';
+import '../../browser/workbench.contribution.js';
 import '../../browser/media/floatingPanels.css';
 import '../../browser/parts/panel/media/panelpart.css';
+
+suite('Forge workspace layout defaults', () => {
+	const store = ensureNoDisposablesAreLeakedInTestSuite();
+
+	test('automatic navigation follows Forge chrome and keeps every explicit position', () => {
+		const activityLocation = LayoutSettings.ACTIVITY_BAR_LOCATION;
+		const configure = (location: ActivityBarPosition) => new TestConfigurationService({ [activityLocation]: location });
+		assert.deepStrictEqual(
+			[ActivityBarPosition.AUTO, ActivityBarPosition.DEFAULT, ActivityBarPosition.TOP, ActivityBarPosition.BOTTOM, ActivityBarPosition.HIDDEN]
+				.map(location => [getPrimaryActivityBarPosition(configure(location), true), getPrimaryActivityBarPosition(configure(location), false)]),
+			[['top', 'default'], ['default', 'default'], ['top', 'top'], ['bottom', 'bottom'], ['hidden', 'hidden']],
+		);
+
+		const layout = store.add(new class extends Layout { }(mainWindow.document.body));
+		const state = { getRuntimeValue: () => false };
+		Object.assign(layout, { configurationService: configure(ActivityBarPosition.AUTO), stateModel: state });
+		const before = layout.isVisible(Parts.ACTIVITYBAR_PART);
+		layout.mainContainer.classList.add(forgeWindowChromeClass);
+		const integrated = layout.isVisible(Parts.ACTIVITYBAR_PART);
+		layout.mainContainer.classList.remove(forgeWindowChromeClass);
+		assert.deepStrictEqual([before, integrated, layout.isVisible(Parts.ACTIVITYBAR_PART)], [true, false, true]);
+	});
+
+	test('hides the secondary sidebar by default and preserves explicit and saved visibility', () => {
+		const setting = 'workbench.secondarySideBar.defaultVisibility';
+		const schemaDefault = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).getConfigurationProperties()[setting].default;
+		const auxiliaryBarHidden = 'workbench.auxiliaryBar.hidden';
+		const sideBarHidden = 'workbench.sideBar.hidden';
+
+		const load = (visibility: string = schemaDefault, workbenchState = WorkbenchState.EMPTY, storedHidden?: boolean, showWorkspaceNavigation = true) => {
+			const storageService = store.add(new InMemoryStorageService());
+			if (storedHidden !== undefined) {
+				storageService.store(auxiliaryBarHidden, storedHidden, StorageScope.WORKSPACE, StorageTarget.MACHINE);
+			}
+			const config = new TestConfigurationService({ [setting]: visibility });
+			const context = new class extends mock<IWorkspaceContextService>() {
+				override getWorkbenchState() { return workbenchState; }
+			}();
+			const environment = upcastPartial<IBrowserWorkbenchEnvironmentService>({ remoteAuthority: 'test' });
+			const model = store.add(new LayoutStateModel(storageService, config, context, environment));
+			model.load({ mainContainerDimension: { width: 1280, height: 800 }, resetLayout: false, showWorkspaceNavigation });
+			model.save(true, false);
+			return [storageService.getBoolean(auxiliaryBarHidden, StorageScope.WORKSPACE), storageService.getBoolean(sideBarHidden, StorageScope.WORKSPACE)];
+		};
+
+		assert.deepStrictEqual({
+			defaults: load(),
+			originalEmpty: load(undefined, WorkbenchState.EMPTY, undefined, false),
+			explicitShow: load('visible'),
+			emptyWorkspacePreference: load('visibleInWorkspace'),
+			folderWorkspacePreference: load('visibleInWorkspace', WorkbenchState.FOLDER),
+			savedOpen: load('hidden', WorkbenchState.FOLDER, false),
+			savedClosed: load('visible', WorkbenchState.FOLDER, true),
+		}, {
+			defaults: [true, false],
+			originalEmpty: [true, true],
+			explicitShow: [false, false],
+			emptyWorkspacePreference: [true, false],
+			folderWorkspacePreference: [false, false],
+			savedOpen: [false, false],
+			savedClosed: [true, false],
+		});
+	});
+});
 
 suite('Workbench layout sash endpoints', () => {
 	const store = ensureNoDisposablesAreLeakedInTestSuite();

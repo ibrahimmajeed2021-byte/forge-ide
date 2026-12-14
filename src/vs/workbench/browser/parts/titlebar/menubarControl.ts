@@ -484,7 +484,7 @@ export class CustomMenubarControl extends MenubarControl {
 		}
 
 		// Menu bar lives in the title bar when the activity bar is at the top, bottom or hidden
-		if (isCompactMenuInTitlebar(this.configurationService)) {
+		if (this.container?.closest('.titlebar-container') || isCompactMenuInTitlebar(this.configurationService)) {
 			return { horizontal: HorizontalDirection.Right, vertical: VerticalDirection.Below };
 		}
 

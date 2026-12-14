@@ -3,14 +3,18 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { readableColor } from '../common/forge/forgePalette.js';
+import { editorBackground, editorForeground } from '../../../../platform/theme/common/colorRegistry.js';
+import { ColorThemeData } from '../common/colorThemeData.js';
+import { readableColor, textContrast } from '../common/forge/forgePalette.js';
 import { ForgeThemeState } from '../common/forge/forgeThemeState.js';
 import { IColorMap } from '../common/workbenchThemeService.js';
+import * as workbenchColors from '../../../common/theme.js';
 import { COMMAND_CENTER_ACTIVEBACKGROUND, COMMAND_CENTER_ACTIVEBORDER, COMMAND_CENTER_ACTIVEFOREGROUND, COMMAND_CENTER_BACKGROUND, COMMAND_CENTER_BORDER, COMMAND_CENTER_FOREGROUND, COMMAND_CENTER_INACTIVEBORDER, COMMAND_CENTER_INACTIVEFOREGROUND, MENUBAR_SELECTION_BACKGROUND, MENUBAR_SELECTION_FOREGROUND, STATUS_BAR_BACKGROUND, STATUS_BAR_BORDER, STATUS_BAR_FOREGROUND, STATUS_BAR_INACTIVE_BACKGROUND, STATUS_BAR_ITEM_HOVER_BACKGROUND, STATUS_BAR_ITEM_HOVER_FOREGROUND, STATUS_BAR_NO_FOLDER_BACKGROUND, STATUS_BAR_NO_FOLDER_BORDER, STATUS_BAR_NO_FOLDER_FOREGROUND, TITLE_BAR_ACTIVE_BACKGROUND, TITLE_BAR_ACTIVE_FOREGROUND, TITLE_BAR_BORDER, TITLE_BAR_INACTIVE_BACKGROUND, TITLE_BAR_INACTIVE_FOREGROUND } from '../../../common/theme.js';
 
 type ForgeChrome = NonNullable<ReturnType<ForgeThemeState['getChrome']>>;
 
-export const forgeWindowChromeClass = 'forge-window-chrome';
+const terminalBackground = 'terminal.background';
+const terminalForeground = 'terminal.foreground';
 
 /** Only the solid fallbacks participate in the registered workbench colour API. */
 export function getForgeWorkbenchColors({ palette }: ForgeChrome): IColorMap {
@@ -44,18 +48,58 @@ export function getForgeWorkbenchColors({ palette }: ForgeChrome): IColorMap {
 	};
 }
 
+/** Preserve explicit workbench colour customizations on the newly styled surfaces. */
+export function getForgeWorkspaceColors({ palette }: ForgeChrome, theme: ColorThemeData): IColorMap {
+	const { background, header, foreground, border, blackContent } = palette.workspace;
+	const colors: IColorMap = {
+		[workbenchColors.SIDE_BAR_BACKGROUND]: background,
+		[workbenchColors.SIDE_BAR_FOREGROUND]: foreground,
+		[workbenchColors.SIDE_BAR_BORDER]: border,
+		[workbenchColors.SIDE_BAR_TITLE_BACKGROUND]: header,
+		[workbenchColors.SIDE_BAR_TITLE_FOREGROUND]: foreground,
+		[workbenchColors.SIDE_BAR_SECTION_HEADER_BACKGROUND]: header,
+		[workbenchColors.SIDE_BAR_SECTION_HEADER_FOREGROUND]: foreground,
+		[workbenchColors.SIDE_BAR_SECTION_HEADER_BORDER]: border,
+		[workbenchColors.PANEL_BACKGROUND]: background,
+		[workbenchColors.PANEL_BORDER]: border,
+		[workbenchColors.PANEL_ACTIVE_TITLE_FOREGROUND]: foreground,
+		[workbenchColors.PANEL_ACTIVE_TITLE_BORDER]: readableColor(palette.focus, [background], 3),
+		[workbenchColors.EDITOR_GROUP_HEADER_TABS_BACKGROUND]: header,
+		[workbenchColors.EDITOR_GROUP_HEADER_CONNECTED_TABS_BACKGROUND]: header,
+		[workbenchColors.EDITOR_GROUP_HEADER_TABS_BORDER]: border,
+		[workbenchColors.EDITOR_GROUP_BORDER]: border,
+		[workbenchColors.SURFACE_BORDER]: border,
+	};
+	if (blackContent) {
+		const editorInk = theme.getColor(editorForeground);
+		if (editorInk && editorInk.getContrastRatio(background) >= textContrast) {
+			colors[editorBackground] = background;
+		}
+		const terminalInk = theme.getColor(terminalForeground);
+		if (terminalInk && terminalInk.getContrastRatio(background) >= textContrast) {
+			colors[terminalBackground] = background;
+		}
+	}
+	for (const id of Object.keys(colors)) {
+		if (theme.hasColorCustomization(id)) {
+			delete colors[id];
+		}
+	}
+	return colors;
+}
+
 const geometry = {
 	glass: { radius: 'var(--vscode-cornerRadius-xLarge)', shadow: '0 2px 5px #08061640', edge: '0px' },
 	minimal: { radius: 'var(--vscode-cornerRadius-xSmall)', shadow: 'none', edge: '0px' },
 	oled: { radius: 'var(--vscode-cornerRadius-small)', shadow: 'none', edge: 'var(--vscode-strokeThickness)' },
 };
 
-const workbench = '.monaco-workbench:not(.hc-black, .hc-light)';
+const workbench = '.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light)';
 const title = '.part.titlebar';
 const commandCenter = '> .titlebar-container > .titlebar-center > .window-title > .command-center .action-item.command-center-center';
 const command = `${workbench} ${title} ${commandCenter}`;
 
-/** Emits the opt-in surface layer alongside the existing workbench theme stylesheet. */
+/** Emits the surface layer alongside the existing workbench theme stylesheet. */
 export function getForgeWorkbenchCss({ style, density, reduceTransparency, palette }: ForgeChrome): string {
 	const { radius, shadow, edge } = geometry[style];
 	const spacing = density === 'compact' ? 'var(--vscode-spacing-size40)' : 'var(--vscode-spacing-size80)';
@@ -102,6 +146,23 @@ export function getForgeWorkbenchCss({ style, density, reduceTransparency, palet
 		outline-offset: calc(-1 * var(--vscode-strokeThickness));
 	}
 	${command}:is(:hover, :active, .multiple.active):has(:focus-visible) { outline-color: currentColor; }
+	${style === 'glass' ? `
+	${workbench} .part:is(.sidebar, .auxiliarybar, .panel) {
+		box-shadow: inset 0 0 0 var(--vscode-strokeThickness) ${palette.workspace.border};
+	}
+	${workbench} .part:is(.sidebar, .auxiliarybar) > .composite.title,
+	${workbench} .part.editor .editor-group-container > .title {
+		background-image: ${palette.workspace.gradientCss ?? 'none'};
+	}
+	${workbench} .part.sidebar > .header-or-footer {
+		box-shadow: inset 0 calc(-1 * var(--vscode-strokeThickness)) ${palette.workspace.border};
+		border-start-start-radius: var(--vscode-primarySideBar-cornerRadius, var(--vscode-cornerRadius-large));
+		border-start-end-radius: var(--vscode-primarySideBar-cornerRadius, var(--vscode-cornerRadius-large));
+	}
+	${workbench} .part.sidebar > .header-or-footer > .composite-bar-container {
+		border-radius: var(--vscode-cornerRadius-large);
+		box-shadow: inset 0 0 0 var(--vscode-strokeThickness) ${palette.workspace.border};
+	}` : ''}
 	${style === 'glass' && !reduceTransparency ? `
 	@media (prefers-reduced-transparency: no-preference) {
 		${workbench}:not(.monaco-reduce-transparency) ${title} ${commandCenter}:not(:hover, :active, .multiple.active) {

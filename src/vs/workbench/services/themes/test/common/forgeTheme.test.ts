@@ -261,7 +261,8 @@ suite('Forge theme', () => {
 		assert.strictEqual(state.updateConfiguration(event), false);
 		const newChrome = state.getChrome(ColorScheme.LIGHT, false)!;
 		assert.strictEqual(newChrome.style, 'minimal');
-		assert.strictEqual(newChrome.palette, chrome.palette);
+		assert.deepStrictEqual(newChrome.palette.workspace.background, chrome.palette.workspace.background);
+		assert.strictEqual(state.getSyntax(ColorScheme.LIGHT, false, Color.white), rules);
 		assert.deepStrictEqual([
 			state.getChrome(ColorScheme.HIGH_CONTRAST_DARK, false),
 			state.getChrome(ColorScheme.LIGHT, true),
@@ -277,7 +278,20 @@ suite('Forge theme', () => {
 
 		const config = createService();
 		await config.initialize();
-		assert.strictEqual(new ForgeThemeState(config).enabled, false);
+		const defaults = new ForgeThemeState(config);
+		assert.strictEqual(defaults.getChrome(ColorScheme.DARK, false)?.style, 'glass');
+		assert.strictEqual(config.getValue<{ mode: string }>(ForgeSettings.Syntax).mode, 'automatic');
+		assert.ok(defaults.getSyntax(ColorScheme.DARK, false, Color.black)?.semantic.length);
+
+		const interfaceChange = { affectsConfiguration: (key: string) => key === ForgeSettings.InterfaceStyle };
+		await config.updateValue(ForgeSettings.InterfaceStyle, 'off', ConfigurationTarget.USER);
+		assert.ok(defaults.updateConfiguration(interfaceChange));
+		assert.strictEqual(defaults.enabled, false);
+		assert.strictEqual(defaults.getSyntax(ColorScheme.DARK, false, Color.black), undefined);
+		const classic = createService();
+		await classic.initialize();
+		assert.strictEqual(new ForgeThemeState(classic).enabled, false);
+
 		await config.updateValue(ForgeSettings.InterfaceStyle, 'oled', ConfigurationTarget.USER);
 		await config.updateValue(ForgeSettings.Theme, { version: 1, appearance: 'light', density: 'compact', accent: '#eb44c2' }, ConfigurationTarget.USER);
 		await config.updateValue(ForgeSettings.Syntax, { version: 1, mode: 'preset', preset: 'ember' }, ConfigurationTarget.USER);
@@ -296,6 +310,42 @@ suite('Forge theme', () => {
 		await restored.updateValue(ForgeSettings.Syntax, undefined, ConfigurationTarget.USER);
 		const reset = createService();
 		await reset.initialize();
-		assert.strictEqual(new ForgeThemeState(reset).enabled, false);
+		assert.strictEqual(new ForgeThemeState(reset).getChrome(ColorScheme.DARK, false)?.style, 'glass');
+	});
+
+	test('switches the recommended palette and automatic syntax without losing explicit palette values', async () => {
+		const config = new TestConfigurationService({
+			[ForgeSettings.InterfaceStyle]: 'glass',
+			[ForgeSettings.Syntax]: { version: 1, mode: 'automatic' },
+		});
+		const state = new ForgeThemeState(config);
+		const changeStyle = async (style: string) => {
+			await config.setUserConfiguration(ForgeSettings.InterfaceStyle, style);
+			assert.ok(state.updateConfiguration({ affectsConfiguration: key => key === ForgeSettings.InterfaceStyle }));
+		};
+		const chrome = () => state.getChrome(ColorScheme.DARK, false)!.palette;
+		const glass = chrome();
+		const glassSyntax = state.getSyntax(ColorScheme.DARK, false, Color.black);
+		assert.ok(glass.gradientCss);
+		await changeStyle('minimal');
+		assert.strictEqual(chrome().gradientCss, undefined);
+		assert.notDeepStrictEqual(chrome().workspace.background, glass.workspace.background);
+		assert.notDeepStrictEqual(state.getSyntax(ColorScheme.DARK, false, Color.black), glassSyntax);
+		await changeStyle('oled');
+		assert.strictEqual(chrome().workspace.background.toString(), '#000000');
+
+		await config.setUserConfiguration(ForgeSettings.Theme, {
+			version: 1, accent: '#e5a24a', appearance: 'dark',
+			background: { kind: 'solid', color: '#252b37' },
+			components: { statusBar: { background: '#152030' } },
+		});
+		assert.ok(state.updateConfiguration({ affectsConfiguration: key => key === ForgeSettings.Theme }));
+		const custom = chrome();
+		const customSyntax = state.getSyntax(ColorScheme.DARK, false, Color.black);
+		await changeStyle('glass');
+		assert.deepStrictEqual(chrome(), custom);
+		assert.strictEqual(chrome().titleBar.background.toString(), '#252b37');
+		assert.strictEqual(chrome().statusBar.background.toString(), '#152030');
+		assert.strictEqual(state.getSyntax(ColorScheme.DARK, false, Color.black), customSyntax);
 	});
 });

@@ -9,7 +9,7 @@ import { IActivity } from '../../services/activity/common/activity.js';
 import { IInstantiationService } from '../../../platform/instantiation/common/instantiation.js';
 import { ActionBar, ActionsOrientation } from '../../../base/browser/ui/actionbar/actionbar.js';
 import { CompositeActionViewItem, CompositeOverflowActivityAction, CompositeOverflowActivityActionViewItem, CompositeBarAction, ICompositeBar, ICompositeBarColors, IActivityHoverOptions } from './compositeBarActions.js';
-import { Dimension, $, addDisposableListener, EventType, EventHelper, isAncestor, getWindow } from '../../../base/browser/dom.js';
+import { Dimension, $, addDisposableListener, EventType, EventHelper, isAncestor, getWindow, isHTMLElement } from '../../../base/browser/dom.js';
 import { StandardMouseEvent } from '../../../base/browser/mouseEvent.js';
 import { IContextMenuService } from '../../../platform/contextview/browser/contextView.js';
 import { Widget } from '../../../base/browser/ui/widget.js';
@@ -139,6 +139,7 @@ export class CompositeDragAndDrop implements ICompositeDragAndDrop {
 
 export interface ICompositeBarOptions {
 
+	readonly ariaLabel?: string;
 	readonly icon: boolean;
 	readonly orientation: ActionsOrientation;
 	readonly colors: (theme: IColorTheme) => ICompositeBarColors;
@@ -312,7 +313,7 @@ export class CompositeBar extends Widget implements ICompositeBar {
 				);
 			},
 			orientation: this.options.orientation,
-			ariaLabel: localize('activityBarAriaLabel', "Active View Switcher"),
+			ariaLabel: this.options.ariaLabel ?? localize('activityBarAriaLabel', "Active View Switcher"),
 			ariaRole: 'tablist',
 			preventLoopNavigation: this.options.preventLoopNavigation,
 			triggerKeys: { keyDown: true }
@@ -591,6 +592,12 @@ export class CompositeBar extends Widget implements ICompositeBar {
 			size -= this.compositeSizeInBar.get(removedComposite!)!;
 		}
 
+		const focusedElement = getWindow(compositeSwitcherBar.domNode).document.activeElement;
+		const focusedAction = isHTMLElement(focusedElement) && compositeSwitcherBar.domNode.contains(focusedElement)
+			? compositeSwitcherBar.getAction(focusedElement)
+			: undefined;
+		const previousFocusIndex = focusedAction ? this.visibleComposites.indexOf(focusedAction.id) : -1;
+
 		// Remove the overflow action if there are no overflows
 		if (totalComposites === compositesToShow.length && this.compositeOverflowAction.value) {
 			compositeSwitcherBar.pull(compositeSwitcherBar.length() - 1);
@@ -645,6 +652,21 @@ export class CompositeBar extends Widget implements ICompositeBar {
 			);
 
 			compositeSwitcherBar.push(this.compositeOverflowAction.value, { label: false, icon: true });
+		}
+
+		// Reflow can remove the focused view or overflow item. Keep focus in the
+		// switcher and lead to the overflow menu when its view is still available there.
+		if (focusedAction && !compositeSwitcherBar.domNode.contains(focusedElement) && compositeSwitcherBar.length()) {
+			const visibleIndex = this.visibleComposites.indexOf(focusedAction.id);
+			if (visibleIndex >= 0) {
+				compositeSwitcherBar.focus(visibleIndex);
+			} else if (this.compositeOverflowAction.value) {
+				compositeSwitcherBar.focus(this.visibleComposites.length);
+			} else {
+				const activeIndex = this.model.activeItem ? this.visibleComposites.indexOf(this.model.activeItem.id) : -1;
+				const nearestIndex = Math.min(Math.max(previousFocusIndex, 0), this.visibleComposites.length - 1);
+				compositeSwitcherBar.focus(activeIndex >= 0 ? activeIndex : nearestIndex);
+			}
 		}
 
 		if (!donotTrigger) {

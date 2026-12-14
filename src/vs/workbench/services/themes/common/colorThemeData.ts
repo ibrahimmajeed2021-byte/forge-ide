@@ -424,6 +424,10 @@ export class ColorThemeData implements IWorkbenchColorTheme {
 		return customColor instanceof Color ? customColor : undefined;
 	}
 
+	public hasColorCustomization(colorId: ColorIdentifier): boolean {
+		return this.customColorMap[colorId] !== undefined;
+	}
+
 	public setCustomizations(settings: ThemeConfiguration) {
 		this.setCustomColors(settings.colorCustomizations);
 		this.setCustomTokenColors(settings.tokenColorCustomizations);
