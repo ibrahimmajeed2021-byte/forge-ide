@@ -26,6 +26,7 @@ import { IEditorGroupsService } from '../../../services/editor/common/editorGrou
 import { IHoverService } from '../../../../platform/hover/browser/hover.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { ChatAIDisabledSettingId } from '../../../../platform/chat/common/chatSettings.js';
+import { forgeToolbarOverflow } from './forgeToolbar.js';
 
 const AGENT_STATUS_ENABLED_SETTING = 'chat.agentsControl.enabled';
 
@@ -41,10 +42,12 @@ export class CommandCenterControl {
 	constructor(
 		windowTitle: WindowTitle,
 		hoverDelegate: IHoverDelegate,
+		forgeLayout: boolean,
 		@IInstantiationService instantiationService: IInstantiationService,
 		@IQuickInputService quickInputService: IQuickInputService,
 	) {
 		this.element.classList.add('command-center');
+		const isSearch = (action: IAction) => action instanceof SubmenuItemAction && action.item.submenu === MenuId.CommandCenterCenter;
 
 		const titleToolbar = instantiationService.createInstance(MenuWorkbenchToolBar, this.element, MenuId.CommandCenter, {
 			contextMenu: MenuId.TitleBarContext,
@@ -53,9 +56,10 @@ export class CommandCenterControl {
 				primaryGroup: () => true,
 			},
 			telemetrySource: 'commandCenter',
+			responsiveBehavior: forgeLayout ? forgeToolbarOverflow(this.element, isSearch, action => isSearch(action) ? 44 : undefined) : undefined,
 			actionViewItemProvider: (action, options) => {
 				if (action instanceof SubmenuItemAction && action.item.submenu === MenuId.CommandCenterCenter) {
-					return instantiationService.createInstance(CommandCenterCenterViewItem, action, windowTitle, { ...options, hoverDelegate });
+					return instantiationService.createInstance(CommandCenterCenterViewItem, action, windowTitle, { ...options, hoverDelegate }, forgeLayout);
 				} else {
 					return createActionViewItem(instantiationService, action, { ...options, hoverDelegate });
 				}
@@ -101,6 +105,7 @@ class CommandCenterCenterViewItem extends BaseActionViewItem {
 		private readonly _submenu: SubmenuItemAction,
 		private readonly _windowTitle: WindowTitle,
 		options: IBaseActionViewItemOptions,
+		private readonly forgeLayout: boolean,
 		@IHoverService private readonly _hoverService: IHoverService,
 		@IKeybindingService private _keybindingService: IKeybindingService,
 		@IInstantiationService private _instaService: IInstantiationService,
@@ -176,7 +181,7 @@ class CommandCenterCenterViewItem extends BaseActionViewItem {
 
 							const action = this.action;
 
-							// icon (search) - hidden in compact mode
+							// The original compact mode omits the search glyph.
 							const searchIcon = document.createElement('span');
 							searchIcon.ariaHidden = 'true';
 							searchIcon.className = action.class ?? '';
@@ -185,8 +190,15 @@ class CommandCenterCenterViewItem extends BaseActionViewItem {
 							// label: just workspace name and optional decorations
 							const labelElement = document.createElement('span');
 							labelElement.classList.add('search-label');
-							this._renderLabel(labelElement);
-							if (isCompactMode) {
+							const updateLabel = () => {
+								const label = this._getLabel();
+								this._renderLabel(labelElement, label);
+								if (that.forgeLayout) {
+									container.ariaLabel = localize('forge.searchWorkspace', "Search in {0}", label);
+								}
+							};
+							updateLabel();
+							if (isCompactMode && !that.forgeLayout) {
 								reset(container, labelElement);
 							} else {
 								reset(container, searchIcon, labelElement);
@@ -197,23 +209,23 @@ class CommandCenterCenterViewItem extends BaseActionViewItem {
 							// update label & tooltip when window title changes
 							this._store.add(that._windowTitle.onDidChange(() => {
 								hover.update(this.getTooltip());
-								this._renderLabel(labelElement);
+								updateLabel();
 							}));
 
 							// update label & tooltip when tabs visibility changes
 							this._store.add(that._editorGroupService.onDidChangeEditorPartOptions(({ newPartOptions, oldPartOptions }) => {
 								if (newPartOptions.showTabs !== oldPartOptions.showTabs) {
 									hover.update(this.getTooltip());
-									this._renderLabel(labelElement);
+									updateLabel();
 								}
 							}));
 						}
 
 						private _label: CommandCenterLabel | undefined;
 
-						private _renderLabel(labelElement: HTMLElement): void {
+						private _renderLabel(labelElement: HTMLElement, text: string): void {
 							this._label ??= this._store.add(that._instaService.createInstance(CommandCenterLabel, labelElement, that._hoverDelegate));
-							this._label.update(this._getLabel(), that._windowTitle.folderLocationInfo);
+							this._label.update(text, that._windowTitle.folderLocationInfo);
 						}
 
 						protected override getTooltip() {

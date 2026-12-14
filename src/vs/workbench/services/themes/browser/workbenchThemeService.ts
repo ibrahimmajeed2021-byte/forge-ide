@@ -48,7 +48,7 @@ import { IHostService } from '../../host/browser/host.js';
 import { toAction } from '../../../../base/common/actions.js';
 import { ISizeService } from '../../../../platform/theme/common/sizeService.js';
 import { ForgeThemeState } from '../common/forge/forgeThemeState.js';
-import { getForgeWorkbenchColors, getForgeWorkbenchCss } from './forgeWorkbenchAppearance.js';
+import { forgeWindowChromeClass, getForgeWorkbenchColors, getForgeWorkbenchCss } from './forgeWorkbenchAppearance.js';
 import './workbenchSizeService.js';
 
 // implementation
@@ -535,6 +535,9 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
 		}
 		const highContrast = this.hostColorService.highContrast;
 		const chrome = this.forgeTheme?.getChrome(theme.type, highContrast);
+		if (Boolean(chrome) !== Boolean(this.forgeChrome)) {
+			this.container.classList.toggle(forgeWindowChromeClass, Boolean(chrome));
+		}
 		if (!chrome) {
 			this.forgeChrome = undefined;
 		} else {

@@ -1,0 +1,233 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) Microsoft Corporation. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+.forge-titlebar-brand {
+	display: none;
+}
+
+@media (forced-colors: none) {
+	.monaco-workbench.forge-window-chrome:not(.fullscreen, .hc-black, .hc-light)::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		pointer-events: none;
+		box-sizing: border-box;
+		border-inline: var(--vscode-strokeThickness) solid var(--forge-window-edge);
+		border-radius: var(--window-corner-radius, 0px);
+		background-image: var(--forge-window-edge-image), var(--forge-window-edge-image);
+		background-size: 100% var(--vscode-strokeThickness);
+		background-position: top, bottom;
+		background-origin: border-box;
+		background-repeat: no-repeat;
+	}
+
+	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .part.titlebar:has(> .forge-titlebar-layout) {
+		container-type: inline-size;
+		--forge-toolbar-block-size: max(var(--vscode-spacing-size280), 1.55em);
+		--forge-toolbar-rail-min: calc(2 * var(--vscode-spacing-size240) + var(--vscode-spacing-size80));
+		/* The traffic lights are laid out by Electron in screen coordinates. */
+		--forge-traffic-light-clearance: calc(88px / var(--zoom-factor, 1));
+	}
+
+	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .part.titlebar > .titlebar-container.forge-titlebar-layout {
+		--forge-toolbar-lane-min: var(--forge-toolbar-rail-min);
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, min(48%, 36rem)) minmax(var(--forge-toolbar-lane-min), 1fr);
+		column-gap: var(--forge-control-inset);
+		padding-inline: var(--forge-control-inset);
+
+		&.forge-toolbar-with-activity {
+			--forge-toolbar-rail-min: calc(5 * var(--vscode-spacing-size240));
+		}
+
+		&.counter-zoom {
+			--forge-traffic-light-clearance: 88px;
+		}
+
+		&:has(> .titlebar-right > .window-controls-container) {
+			/* On macOS in RTL locales Electron places the traffic lights at the right. */
+			--forge-toolbar-lane-min: calc(var(--forge-toolbar-rail-min) + var(--forge-traffic-light-clearance) + var(--vscode-spacing-size40));
+
+			> .titlebar-right > .window-controls-container {
+				width: var(--forge-traffic-light-clearance);
+			}
+		}
+
+		&:not(.forge-native-caption):not(:has(> .titlebar-right > .window-controls-container)) > .titlebar-left {
+			padding-inline-start: var(--forge-traffic-light-clearance);
+		}
+
+		> .titlebar-left,
+		> .titlebar-center,
+		> .titlebar-right {
+			box-sizing: border-box;
+			width: auto;
+			min-width: 0;
+			max-width: none;
+			margin: 0;
+			padding-block: 0;
+		}
+
+		> .titlebar-left {
+			grid-column: 1;
+		}
+
+		> .titlebar-center {
+			grid-column: 2;
+
+			> .window-title {
+				width: 100%;
+				min-width: 0;
+				text-align: center;
+
+				&:has(> .command-center) {
+					height: min(100%, var(--forge-toolbar-block-size));
+				}
+			}
+		}
+
+		> .titlebar-right {
+			grid-column: 3;
+			justify-content: flex-end;
+			gap: var(--vscode-spacing-size40);
+			padding-inline: 0;
+
+			> :is(.center-adjacent-toolbar-container, .update-toolbar-container, .action-toolbar-container) {
+				position: relative;
+				inset-inline: auto;
+				margin: 0;
+				padding: 0;
+			}
+
+			> :is(.center-adjacent-toolbar-container, .update-toolbar-container) {
+				flex: none;
+			}
+
+			> .action-toolbar-container {
+				flex: 0 1 auto;
+				min-width: var(--forge-toolbar-rail-min);
+				height: min(100%, var(--forge-toolbar-block-size));
+				align-items: center;
+				border-radius: var(--forge-control-radius);
+				box-shadow: inset 0 0 0 var(--vscode-strokeThickness) var(--vscode-commandCenter-border);
+
+				> .monaco-toolbar {
+					min-width: 0;
+					max-width: 100%;
+
+					> .monaco-action-bar > .actions-container {
+						gap: 0;
+						padding-inline: var(--vscode-spacing-size20);
+					}
+				}
+
+				.action-label {
+					border-radius: var(--forge-control-radius);
+
+					&:focus-visible {
+						outline: var(--vscode-strokeThickness) solid currentColor;
+						outline-offset: calc(-1 * var(--vscode-strokeThickness));
+					}
+				}
+
+				.action-label.codicon-color-mode {
+					background: var(--vscode-commandCenter-background);
+					color: var(--vscode-commandCenter-foreground);
+
+					&:hover {
+						background: var(--vscode-commandCenter-activeBackground);
+						color: var(--vscode-commandCenter-activeForeground);
+					}
+				}
+			}
+		}
+
+		.forge-titlebar-brand {
+			display: flex;
+			align-items: center;
+			gap: var(--vscode-spacing-size60);
+			pointer-events: none;
+			white-space: nowrap;
+			font-size: var(--vscode-fontSize-body1);
+			font-weight: var(--vscode-fontWeight-semiBold);
+		}
+
+		.forge-titlebar-mark {
+			inline-size: var(--vscode-spacing-size200);
+			block-size: var(--vscode-spacing-size200);
+			background: url('../../../media/code-icon.svg') center / contain no-repeat;
+		}
+
+		.command-center {
+			width: 100%;
+			height: 100%;
+
+			> .monaco-toolbar > .monaco-action-bar > .actions-container {
+				gap: 0;
+				justify-content: center;
+			}
+
+			.action-item.command-center-center {
+				box-sizing: border-box;
+				width: auto;
+				min-width: 0;
+				flex: 1 1 auto;
+				height: min(var(--forge-toolbar-block-size), 100%);
+				margin-inline: var(--vscode-spacing-size20);
+
+				> .monaco-toolbar {
+					min-width: 0;
+					flex: 1 1 auto;
+				}
+
+				.action-item.command-center-quick-pick {
+					box-sizing: border-box;
+					flex: 1 1 auto;
+					gap: var(--vscode-spacing-size60);
+					min-width: 0;
+					padding-inline: var(--forge-control-inset);
+					margin: 0;
+					align-items: center;
+					justify-content: center;
+				}
+
+				.search-icon {
+					margin: 0;
+					flex: none;
+				}
+			}
+		}
+	}
+
+	.monaco-workbench.forge-window-chrome.fullscreen .part.titlebar {
+		--forge-traffic-light-clearance: 0px;
+	}
+
+	.monaco-workbench.forge-window-chrome.fullscreen .forge-titlebar-layout.counter-zoom {
+		--forge-traffic-light-clearance: 0px;
+	}
+
+	@container (width < 700px) {
+		.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .part.titlebar > .titlebar-container.forge-titlebar-layout {
+			grid-template-columns: max-content minmax(0, 1fr) minmax(var(--forge-toolbar-lane-min), 27%);
+			column-gap: var(--vscode-spacing-size40);
+
+			.forge-titlebar-wordmark {
+				display: none;
+			}
+		}
+	}
+
+	@container (width < 440px) {
+		.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .part.titlebar > .titlebar-container.forge-titlebar-layout {
+			grid-template-columns: max-content minmax(0, 1fr) var(--forge-toolbar-lane-min);
+
+			.forge-titlebar-brand {
+				display: none;
+			}
+		}
+	}
+}

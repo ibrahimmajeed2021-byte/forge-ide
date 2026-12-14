@@ -11,7 +11,7 @@ import { getTokenClassificationRegistry, TokenStyle } from '../../../../../platf
 import type { ITransientTokenRules } from '../colorThemeData.js';
 import { forgeAccent, generateForgePalette } from './forgePalette.js';
 import { generateForgeSyntaxPalette } from './forgeSyntaxPalette.js';
-import { ForgeSyntaxConfig, ForgeSyntaxRole, ForgeThemeConfig, forgeSyntaxRoles, parseForgeInterfaceStyle, parseForgeSyntax, parseForgeTheme } from './forgeThemeConfig.js';
+import { ForgeSyntaxConfig, ForgeSyntaxRole, forgeSyntaxRoles, parseForgeInterfaceStyle, parseForgeSyntax, parseForgeTheme } from './forgeThemeConfig.js';
 import { ForgeSettings } from './forgeThemeConfiguration.js';
 
 const tokenSelectors: Readonly<Record<ForgeSyntaxRole, { scopes: string[]; semantic: string[] }>> = {
@@ -26,8 +26,8 @@ const tokenSelectors: Readonly<Record<ForgeSyntaxRole, { scopes: string[]; seman
 	constant: { scopes: ['constant.language', 'constant.other'], semantic: ['enumMember', 'variable.readonly', 'property.readonly'] },
 };
 
-function createTokenRules(config: ForgeSyntaxConfig, theme: ForgeThemeConfig, background: Color): ITransientTokenRules | undefined {
-	const palette = generateForgeSyntaxPalette(config, forgeAccent(theme), background);
+function createTokenRules(config: ForgeSyntaxConfig, accent: Color, background: Color): ITransientTokenRules | undefined {
+	const palette = generateForgeSyntaxPalette(config, accent, background);
 	const textMate: ITransientTokenRules['textMate'] = [];
 	const semantic: ITransientTokenRules['semantic'] = [];
 	const registry = getTokenClassificationRegistry();
@@ -68,11 +68,13 @@ function readSettings(configurationService: IConfigurationService) {
 /** Keeps one entry for each derived palette. Persisted settings remain the source of truth. */
 export class ForgeThemeState {
 	private settings: ReturnType<typeof readSettings>;
+	private accent: Color;
 	private chrome: { light: boolean; palette: ReturnType<typeof generateForgePalette> } | undefined;
 	private syntax: { background: Color; rules: ITransientTokenRules | undefined } | undefined;
 
 	constructor(private readonly configurationService: IConfigurationService) {
 		this.settings = readSettings(configurationService);
+		this.accent = forgeAccent(this.settings.theme);
 	}
 
 	updateConfiguration(event: Pick<IConfigurationChangeEvent, 'affectsConfiguration'>): boolean {
@@ -90,7 +92,8 @@ export class ForgeThemeState {
 		const { density, ...palette } = next.theme;
 		const { density: previousDensity, ...previousPalette } = this.settings.theme;
 		const paletteChanged = !equals(palette, previousPalette);
-		const syntaxChanged = next.theme.accent !== this.settings.theme.accent || !equals(next.syntax, this.settings.syntax);
+		const accent = paletteChanged ? forgeAccent(next.theme) : this.accent;
+		const syntaxChanged = !equals(next.syntax, this.settings.syntax) || (next.syntax.mode === 'automatic' && !accent.equals(this.accent));
 		const paintChanged = next.interfaceStyle !== this.settings.interfaceStyle || density !== previousDensity
 			|| (next.interfaceStyle === 'glass' && next.reduceTransparency !== this.settings.reduceTransparency);
 		if (paletteChanged) {
@@ -100,6 +103,7 @@ export class ForgeThemeState {
 			this.syntax = undefined;
 		}
 		this.settings = next;
+		this.accent = accent;
 		return (chromeEnabled && (paletteChanged || paintChanged)) || (syntaxEnabled && syntaxChanged);
 	}
 
@@ -115,7 +119,7 @@ export class ForgeThemeState {
 
 		const light = type === ColorScheme.LIGHT;
 		if (this.chrome?.light !== light) {
-			this.chrome = { light, palette: generateForgePalette(theme, light) };
+			this.chrome = { light, palette: generateForgePalette(theme, light, this.accent) };
 		}
 		return { style: interfaceStyle, density: theme.density, reduceTransparency, palette: this.chrome.palette };
 	}
@@ -129,7 +133,7 @@ export class ForgeThemeState {
 		// the active theme's light or dark base before measuring token contrast.
 		const background = editorBackground.makeOpaque(type === ColorScheme.LIGHT ? Color.white : Color.black);
 		if (!this.syntax?.background.equals(background)) {
-			this.syntax = { background, rules: createTokenRules(this.settings.syntax, this.settings.theme, background) };
+			this.syntax = { background, rules: createTokenRules(this.settings.syntax, this.accent, background) };
 		}
 		return this.syntax.rules;
 	}
