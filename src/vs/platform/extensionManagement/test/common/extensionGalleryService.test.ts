@@ -11,7 +11,7 @@ import { isWeb } from '../../../../base/common/platform.js';
 import { joinPath } from '../../../../base/common/resources.js';
 import { URI } from '../../../../base/common/uri.js';
 import { isUUID } from '../../../../base/common/uuid.js';
-import { IRequestContext, IRequestOptions } from '../../../../base/parts/request/common/request.js';
+import { IRequestContext, IRequestOptions, OfflineError } from '../../../../base/parts/request/common/request.js';
 import { mock } from '../../../../base/test/common/mock.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../base/test/common/utils.js';
 import { IConfigurationService } from '../../../configuration/common/configuration.js';
@@ -27,10 +27,11 @@ import { IProductService } from '../../../product/common/productService.js';
 import { AuthInfo, Credentials, IRequestService } from '../../../request/common/request.js';
 import { InMemoryStorageService, IStorageService } from '../../../storage/common/storage.js';
 import { TelemetryConfiguration, TELEMETRY_SETTING_ID } from '../../../telemetry/common/telemetry.js';
-import { ExtensionBlockingOrigin, ExtensionBlockingScope, IDeprecationInfo, InstallOperation, StatisticType, WEB_EXTENSION_TAG } from '../../common/extensionManagement.js';
+import { ExtensionBlockingOrigin, ExtensionBlockingScope, ExtensionGalleryError, ExtensionGalleryErrorCode, ExtensionRequestsTimeoutConfigKey, IDeprecationInfo, InstallOperation, StatisticType, WEB_EXTENSION_TAG } from '../../common/extensionManagement.js';
 import { NullTelemetryService } from '../../../telemetry/common/telemetryUtils.js';
 import { AllowedExtensionsService } from '../../common/allowedExtensionsService.js';
 import { ExtensionGalleryManifestStatus, ExtensionGalleryResourceType, IExtensionGalleryManifest, IExtensionGalleryManifestService } from '../../common/extensionGalleryManifest.js';
+import { ExtensionGalleryManifestService } from '../../common/extensionGalleryManifestService.js';
 import { ExtensionGalleryServiceWithNoStorageService, IRawGalleryExtensionBlocking, IRawGalleryExtensionVersion, filterLatestExtensionVersionsForTargetPlatform, getBlockingInfo, getGalleryLinkTemplate, sortExtensionVersions } from '../../common/extensionGalleryService.js';
 
 class EnvironmentServiceMock extends mock<IEnvironmentService>() {
@@ -179,10 +180,57 @@ suite('Extension Gallery Service', () => {
 		productService = { _serviceBrand: undefined, ...product, enableTelemetry: true };
 	});
 
-	function createExtensionGalleryService(requestService: IRequestService, logService = new NullLogService(), manifestService = new TestExtensionGalleryManifestService()): ExtensionGalleryServiceWithNoStorageService {
+	function createExtensionGalleryService(requestService: IRequestService, logService = new NullLogService(), manifestService: IExtensionGalleryManifestService = new TestExtensionGalleryManifestService()): ExtensionGalleryServiceWithNoStorageService {
 		const allowedExtensionsService = disposables.add(new AllowedExtensionsService(productService, configurationService));
 		return new ExtensionGalleryServiceWithNoStorageService(requestService, logService, environmentService, NullTelemetryService, fileService, productService, configurationService, allowedExtensionsService, manifestService);
 	}
+
+	test('Forge sends Open VSX category and Unicode search through the gallery request service', async () => {
+		configurationService = new TestConfigurationService({ [ExtensionRequestsTimeoutConfigKey]: 1500 });
+		const requestService = new RecordingRequestService(options => {
+			assert.strictEqual(options.type, 'POST');
+			assert.strictEqual(options.url, 'https://open-vsx.org/vscode/gallery/extensionquery');
+			assert.strictEqual(options.timeout, 1500);
+			assert.strictEqual(options.headers?.['Content-Length'], String(VSBuffer.fromString(options.data!).byteLength));
+			assert.deepStrictEqual(JSON.parse(options.data!).filters[0].criteria.slice(0, 2), [
+				{ filterType: 5, value: 'Themes' },
+				{ filterType: 10, value: 'café' },
+			]);
+			return requestContext(200, galleryQueryResponse([]));
+		});
+		const manifestService = disposables.add(new ExtensionGalleryManifestService(productService));
+		const galleryService = createExtensionGalleryService(requestService, undefined, manifestService);
+
+		assert.strictEqual((await galleryService.query({ text: 'category:Themes café' }, CancellationToken.None)).total, 0);
+		assert.strictEqual(requestService.requests.length, 1);
+	});
+
+	for (const [statusCode, errorCode] of [[429, ExtensionGalleryErrorCode.ClientError], [503, ExtensionGalleryErrorCode.ServerError]] as const) {
+		test(`gallery search reports HTTP ${statusCode} as a failure rather than an empty result`, async () => {
+			const galleryService = createExtensionGalleryService(new RecordingRequestService(() => requestContext(statusCode, {})));
+			await assert.rejects(galleryService.query({ text: 'theme' }, CancellationToken.None), e => e instanceof ExtensionGalleryError && e.code === errorCode);
+		});
+	}
+
+	for (const [error, errorCode] of [
+		[new OfflineError(), ExtensionGalleryErrorCode.Offline],
+		[new Error('Fetch timeout: 1500ms'), ExtensionGalleryErrorCode.Timeout],
+		[new Error('Request timeout after 1500ms'), ExtensionGalleryErrorCode.Timeout],
+	] as const) {
+		test(`gallery search reports ${error.message} as ${errorCode}`, async () => {
+			const galleryService = createExtensionGalleryService(new RecordingRequestService(() => { throw error; }));
+			await assert.rejects(galleryService.query({}, CancellationToken.None), e => e instanceof ExtensionGalleryError && e.code === errorCode);
+		});
+	}
+
+	test('gallery discovery shows an extension that the compatible version query excludes', async () => {
+		const version = { ...rawVersion('1.0.0'), properties: [{ key: 'Microsoft.VisualStudio.Code.Engine', value: '^99.0.0' }] };
+		const raw = { ...rawLatestExtension([version]), tags: [WEB_EXTENSION_TAG] };
+		const galleryService = createExtensionGalleryService(new RecordingRequestService(() => requestContext(200, galleryQueryResponse([raw]))));
+
+		assert.strictEqual((await galleryService.query({ text: 'extension' }, CancellationToken.None)).firstPage.length, 1);
+		assert.deepStrictEqual(await galleryService.getExtensions([{ id: 'publisher.extension' }], { compatible: true }, CancellationToken.None), []);
+	});
 
 	for (const { name, deprecation, expected } of [
 		{ name: 'absent', deprecation: undefined, expected: undefined },
