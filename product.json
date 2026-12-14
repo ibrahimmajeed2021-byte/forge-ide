@@ -1,7 +1,7 @@
 {
 	"nameShort": "Forge IDE",
 	"nameLong": "Forge IDE",
-	"forgeVersion": "0.1.7",
+	"forgeVersion": "0.2.1",
 	"applicationName": "forge",
 	"dataFolderName": ".forge-ide",
 	"devUserDataFolderName": "Forge IDE Dev",
@@ -41,6 +41,12 @@
 	"nodejsArtifactFeed": "",
 	"electronArtifactFeed": "",
 	"urlProtocol": "forge",
+	"extensionsGallery": {
+		"serviceUrl": "https://open-vsx.org/vscode/gallery",
+		"itemUrl": "https://open-vsx.org/vscode/item",
+		"resourceUrlTemplate": "https://open-vsx.org/vscode/unpkg/{publisher}/{name}/{version}/{path}",
+		"extensionUrlTemplate": "https://open-vsx.org/vscode/gallery/{publisher}/{name}/latest"
+	},
 	"agentsTelemetryAppName": "agents",
 	"webviewContentExternalBaseUrlTemplate": "https://{{uuid}}.vscode-cdn.net/insider/ef65ac1ba57f57f2a3961bfe94aa20481caca4c6/out/vs/workbench/contrib/webview/browser/pre/",
 	"builtInExtensions": [

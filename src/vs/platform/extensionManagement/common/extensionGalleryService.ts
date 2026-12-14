@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { distinct } from '../../../base/common/arrays.js';
+import { VSBuffer } from '../../../base/common/buffer.js';
 import { CancellationToken } from '../../../base/common/cancellation.js';
 import * as semver from '../../../base/common/semver/semver.js';
 import { IStringDictionary } from '../../../base/common/collections.js';
@@ -1530,7 +1531,7 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 			'Content-Type': 'application/json',
 			'Accept': 'application/json;api-version=3.0-preview.1',
 			'Accept-Encoding': 'gzip',
-			'Content-Length': String(data.length),
+			'Content-Length': String(VSBuffer.fromString(data).byteLength),
 		};
 
 		const stopWatch = new StopWatch();
@@ -1542,12 +1543,9 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 				url: extensionsQueryApi,
 				data,
 				headers,
+				timeout: this.getRequestTimeout(),
 				callSite: 'extensionGalleryService.queryRawGalleryExtensions'
 			}, token);
-
-			if (context.res.statusCode && context.res.statusCode >= 400 && context.res.statusCode < 500) {
-				return { galleryExtensions: [], total };
-			}
 
 			const result = await asJson<IRawGalleryQueryResult>(context);
 			if (result) {
@@ -1572,11 +1570,17 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 				throw e;
 			} else {
 				const errorMessage = getErrorMessage(e);
-				errorCode = isOfflineError(e)
-					? ExtensionGalleryErrorCode.Offline
-					: errorMessage.startsWith('XHR timeout')
-						? ExtensionGalleryErrorCode.Timeout
-						: ExtensionGalleryErrorCode.Failed;
+				if (isOfflineError(e)) {
+					errorCode = ExtensionGalleryErrorCode.Offline;
+				} else if (/^(XHR timeout|Fetch timeout:|Request timeout after )/.test(errorMessage)) {
+					errorCode = ExtensionGalleryErrorCode.Timeout;
+				} else if (context && isClientError(context)) {
+					errorCode = ExtensionGalleryErrorCode.ClientError;
+				} else if (context && isServerError(context)) {
+					errorCode = ExtensionGalleryErrorCode.ServerError;
+				} else {
+					errorCode = ExtensionGalleryErrorCode.Failed;
+				}
 				throw new ExtensionGalleryError(errorMessage, errorCode);
 			}
 		} finally {

@@ -10,16 +10,6 @@ import { IProductService } from '../../product/common/productService.js';
 import { ExtensionGalleryResourceType, Flag, IExtensionGalleryManifest, IExtensionGalleryManifestService, ExtensionGalleryManifestStatus } from './extensionGalleryManifest.js';
 import { FilterType, SortBy } from './extensionManagement.js';
 
-type ExtensionGalleryConfig = {
-	readonly serviceUrl: string;
-	readonly itemUrl: string;
-	readonly publisherUrl: string;
-	readonly resourceUrlTemplate: string;
-	readonly extensionUrlTemplate: string;
-	readonly controlUrl: string;
-	readonly nlsBaseUrl: string;
-};
-
 export class ExtensionGalleryManifestService extends Disposable implements IExtensionGalleryManifestService {
 
 	readonly _serviceBrand: undefined;
@@ -39,7 +29,7 @@ export class ExtensionGalleryManifestService extends Disposable implements IExte
 	}
 
 	async getExtensionGalleryManifest(): Promise<IExtensionGalleryManifest | null> {
-		const extensionsGallery = this.productService.extensionsGallery as ExtensionGalleryConfig | undefined;
+		const extensionsGallery = this.productService.extensionsGallery;
 		if (!extensionsGallery?.serviceUrl) {
 			return null;
 		}

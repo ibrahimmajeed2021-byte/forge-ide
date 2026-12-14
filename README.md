@@ -4,7 +4,7 @@
 
 Forge IDE is an independent, open-source code editor built on [Code - OSS](https://github.com/microsoft/vscode) 1.149.1. The project prioritises accessibility, a focused editing workspace, and measured performance. Apple Silicon macOS is the initial development target.
 
-The current milestone is **v0.1.7 Standalone macOS Application**, part of v0.1 Foundation. Forge’s shell command is `forge`, and its URL scheme is `forge://`. See the [development guide](docs/forge/DEVELOPMENT.md#standalone-apple-silicon-app) for building and installing the Apple Silicon application and the [roadmap](docs/forge/ROADMAP.md) for project status.
+The current milestone is **v0.2.1 Open VSX Extension Marketplace**, part of v0.2 Compatibility. Forge’s shell command is `forge`, and its URL scheme is `forge://`. See the [marketplace guide](docs/forge/DEVELOPMENT.md#open-vsx-extension-discovery), [macOS build and installation guide](docs/forge/DEVELOPMENT.md#standalone-apple-silicon-app), and [roadmap](docs/forge/ROADMAP.md).
 
 ## Contributing
 
