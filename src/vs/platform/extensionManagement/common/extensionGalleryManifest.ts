@@ -5,6 +5,7 @@
 
 import { Event } from '../../../base/common/event.js';
 import { createDecorator } from '../../instantiation/common/instantiation.js';
+import type { IGalleryExtension } from './extensionManagement.js';
 
 export const enum ExtensionGalleryResourceType {
 	ExtensionQueryService = 'ExtensionQueryService',
@@ -96,6 +97,13 @@ export function getExtensionGalleryManifestResourceUri(manifest: IExtensionGalle
 		break;
 	}
 	return undefined;
+}
+
+export function isOpenVSXGallery(manifest: IExtensionGalleryManifest | null, extension?: IGalleryExtension): boolean {
+	// The assets also identify Open VSX if the active gallery changes while an install is pending.
+	return (!!manifest && getExtensionGalleryManifestResourceUri(manifest, ExtensionGalleryResourceType.ExtensionQueryService) === 'https://open-vsx.org/vscode/gallery/extensionquery')
+		|| extension?.assets.download?.uri.startsWith('https://open-vsx.org/') === true
+		|| extension?.assets.download?.fallbackUri.startsWith('https://open-vsx.org/') === true;
 }
 
 export const ExtensionGalleryServiceUrlConfigKey = 'extensions.gallery.serviceUrl';

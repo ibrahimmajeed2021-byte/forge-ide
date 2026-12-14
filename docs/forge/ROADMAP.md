@@ -10,7 +10,9 @@ Forge IDE aims to be an accessibility-first editor that is dependable enough for
 
 **v0.1.7 Standalone macOS Application** completed Foundation and was merged into `forge-main` at `79a5c943a6a8b0fc214301de40e2a9a0e5ef0ec4`. It produces a self-contained, locally signed Forge IDE app for Apple Silicon. Developer ID distribution, notarisation and signed upgrades remain future work. See the [packaging report](V0.1.7.md).
 
-**v0.2.1 Open VSX Extension Marketplace** starts Compatibility on `feature/forge-open-vsx-v0.2.1`. Forge uses Open VSX for extension discovery through the Code - OSS gallery and retains the 1.149.1 extension API. **v0.2.2** will validate the extension lifecycle, including installation, updates, uninstallation and signature verification. Copilot and Codex integration are later compatibility milestones. See the [marketplace report](V0.2.1.md).
+**v0.2.1 Open VSX Extension Marketplace** uses Open VSX for extension discovery through the Code - OSS gallery and retains the 1.149.1 extension API. See the [marketplace report](V0.2.1.md).
+
+**v0.2.2 Extension Lifecycle Management** requires registry signatures for Open VSX installs, updates and reinstalls. The native lifecycle regression and eight manual desktop checks passed. See the [implementation report](V0.2.2.md) for the results and the automated desktop limitation. Copilot and Codex integration are later compatibility milestones.
 
 ## Milestones
 

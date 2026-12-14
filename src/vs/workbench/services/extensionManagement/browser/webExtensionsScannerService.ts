@@ -15,7 +15,8 @@ import { Queue } from '../../../../base/common/async.js';
 import { VSBuffer } from '../../../../base/common/buffer.js';
 import { ILogService } from '../../../../platform/log/common/log.js';
 import { CancellationToken } from '../../../../base/common/cancellation.js';
-import { IExtensionGalleryService, IExtensionInfo, IGalleryExtension, IGalleryMetadata, Metadata } from '../../../../platform/extensionManagement/common/extensionManagement.js';
+import { ExtensionManagementError, ExtensionManagementErrorCode, IExtensionGalleryService, IExtensionInfo, IGalleryExtension, IGalleryMetadata, Metadata } from '../../../../platform/extensionManagement/common/extensionManagement.js';
+import { IExtensionGalleryManifestService, isOpenVSXGallery } from '../../../../platform/extensionManagement/common/extensionGalleryManifest.js';
 import { areSameExtensions, getGalleryExtensionId, getExtensionId, isMalicious } from '../../../../platform/extensionManagement/common/extensionManagementUtil.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { ITranslations, localizeManifest } from '../../../../platform/extensionManagement/common/extensionNls.js';
@@ -107,6 +108,7 @@ export class WebExtensionsScannerService extends Disposable implements IWebExten
 		@IFileService private readonly fileService: IFileService,
 		@ILogService private readonly logService: ILogService,
 		@IExtensionGalleryService private readonly galleryService: IExtensionGalleryService,
+		@IExtensionGalleryManifestService private readonly galleryManifestService: IExtensionGalleryManifestService,
 		@IExtensionManifestPropertiesService private readonly extensionManifestPropertiesService: IExtensionManifestPropertiesService,
 		@IExtensionResourceLoaderService private readonly extensionResourceLoaderService: IExtensionResourceLoaderService,
 		@IExtensionStorageService private readonly extensionStorageService: IExtensionStorageService,
@@ -650,6 +652,9 @@ export class WebExtensionsScannerService extends Disposable implements IWebExten
 	}
 
 	private async toWebExtensionFromGallery(galleryExtension: IGalleryExtension, metadata?: Metadata): Promise<IWebExtension> {
+		if (isOpenVSXGallery(await this.galleryManifestService.getExtensionGalleryManifest(), galleryExtension)) {
+			throw new ExtensionManagementError(localize('openVSXBrowserVerificationUnavailable', "Open VSX installs require a native extension host that can verify the signed extension package."), ExtensionManagementErrorCode.OpenVSXSignatureVerificationFailed);
+		}
 		const extensionLocation = await this.extensionResourceLoaderService.getExtensionGalleryResourceURL({
 			publisher: galleryExtension.publisher,
 			name: galleryExtension.name,
