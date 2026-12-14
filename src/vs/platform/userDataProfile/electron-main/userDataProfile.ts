@@ -43,7 +43,10 @@ export class UserDataProfilesMainService extends UserDataProfilesService impleme
 		@IProductService productService: IProductService,
 	) {
 		super(stateService, uriIdentityService, environmentService, fileService, logService);
-		this.agentPluginsHome = URI.file(getAgentPluginsPath(environmentService.args, joinPath(environmentService.userHome, productService.dataFolderName)));
+		const productDataHome = productService.useProfileDataRoot
+			? URI.file(environmentService.userDataPath)
+			: joinPath(environmentService.userHome, productService.dataFolderName);
+		this.agentPluginsHome = URI.file(getAgentPluginsPath(environmentService.args, productDataHome));
 	}
 
 	protected override createDefaultProfile(): IUserDataProfile {

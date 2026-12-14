@@ -18,7 +18,7 @@ export class NativeEnvironmentService extends AbstractNativeEnvironmentService {
 			homeDir,
 			tmpDir: tmpdir(),
 			userDataDir: getUserDataPath(args, productService.nameShort, productService.devUserDataFolderName),
-		}, productService);
+		}, productService, process.env);
 	}
 }
 

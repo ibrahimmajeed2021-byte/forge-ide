@@ -107,6 +107,7 @@ export class BaseSecretStorageService extends Disposable implements ISecretStora
 	protected readonly _sequencer = new SequencerByKey<string>();
 
 	private _type: 'in-memory' | 'persisted' | 'unknown' = 'unknown';
+	private _inMemoryStorageService: InMemoryStorageService | undefined;
 
 	private readonly _onDidChangeValueDisposable = this._register(new DisposableStore());
 
@@ -229,13 +230,9 @@ export class BaseSecretStorageService extends Disposable implements ISecretStora
 			this._type = 'persisted';
 			storageService = this._storageService;
 		} else {
-			// If we already have an in-memory storage service, we don't need to recreate it
-			if (this._type === 'in-memory') {
-				return this._storageService;
-			}
 			this._logService.trace('[SecretStorageService] Encryption is not available, falling back to in-memory storage');
 			this._type = 'in-memory';
-			storageService = this._register(new InMemoryStorageService());
+			storageService = this._inMemoryStorageService ??= this._register(new InMemoryStorageService());
 		}
 
 		this._onDidChangeValueDisposable.clear();

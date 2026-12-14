@@ -2,6 +2,8 @@
 
 A standalone, dependency-free Node.js launcher for a local VS Code source checkout. It does not require an agent skill, dev-workspace, Hub, or an extension. Use the Node.js version selected by the checkout's `.nvmrc` (at least Node.js 22.18 for native TypeScript support).
 
+Forge checkouts use [the Forge development launcher](../../docs/forge/DEVELOPMENT.md#apple-silicon-launch). Run `./scripts/forge-dev.sh --disposable` to start with an empty profile and memory-only extension secrets.
+
 From the VS Code repository root, in PowerShell:
 
 ```powershell

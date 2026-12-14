@@ -126,6 +126,8 @@ export interface IProductConfiguration {
 	readonly nameLong: string;
 	readonly forgeVersion?: string;
 	readonly devUserDataFolderName?: string;
+	/** Store desktop state under the resolved user data directory. */
+	readonly useProfileDataRoot?: boolean;
 	readonly darwinCliName?: string;
 
 	readonly win32AppUserModelId?: string;

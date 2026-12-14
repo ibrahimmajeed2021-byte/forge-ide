@@ -4,7 +4,7 @@
 
 Forge IDE is an independent, open-source code editor built on [Code - OSS](https://github.com/microsoft/vscode) 1.149.1. The project prioritises accessibility, a focused editing workspace, and measured performance. Apple Silicon macOS is the initial development target.
 
-The current milestone is **v0.1.5 Branding & Identity**, part of v0.1 Foundation. Forge’s application name is **Forge IDE**, its shell command is `forge`, and its URL scheme is `forge://`. See the [roadmap and project status](docs/forge/ROADMAP.md) and the [development guide](docs/forge/DEVELOPMENT.md) for the pinned toolchain, isolated launch instructions, and acceptance checklist.
+The current milestone is **v0.1.6 Application Data Isolation**, part of v0.1 Foundation. Forge’s shell command is `forge`, and its URL scheme is `forge://`. See the [roadmap and project status](docs/forge/ROADMAP.md) and the [development guide](docs/forge/DEVELOPMENT.md) for the pinned toolchain, profile locations, and launch instructions.
 
 ## Contributing
 

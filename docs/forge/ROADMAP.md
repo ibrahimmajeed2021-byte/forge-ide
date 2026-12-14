@@ -4,9 +4,9 @@ Forge IDE aims to be an accessibility-first editor that is dependable enough for
 
 ## Current status
 
-**v0.1.5 Branding & Identity** is the current development milestone on `feature/forge-branding-v0.1.5`. The baseline is Code - OSS 1.149.1. Forge v0.1.5 identifies the distribution in product configuration and About. The upstream API version remains 1.149.1 for extension compatibility. See the [implementation report](V0.1.5.md) for validation and remaining checks.
+**v0.1.5 Branding & Identity** was merged into `forge-main` at `8d615540e3e57366c75596fe9e1dc9ca24bfc58e`. The upstream API version remains 1.149.1 for extension compatibility. See the [branding report](V0.1.5.md).
 
-**v0.1.6 Application Data Isolation** is the next Foundation milestone. The [proposed isolation design](DEVELOPMENT.md#v016-application-data-isolation-proposal) covers development and packaged profiles, side-by-side operation, credentials, and optional imports. Extension service compatibility, production packaging, and daily-driver readiness remain release work.
+**v0.1.6 Application Data Isolation** is the current Foundation milestone on `feature/forge-data-isolation-v0.1.6`. Development, packaged and disposable desktop profiles have separate defaults. See the [storage layout and launch guide](DEVELOPMENT.md#desktop-profile-storage) and [implementation report](V0.1.6.md). Extension service compatibility, production packaging, and daily-driver readiness remain release work.
 
 ## Milestones
 
