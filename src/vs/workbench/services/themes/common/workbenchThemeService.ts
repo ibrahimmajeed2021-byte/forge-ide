@@ -397,8 +397,8 @@ export interface IWorkbenchThemeService extends IThemeService {
 	readonly _serviceBrand: undefined;
 	setColorTheme(themeId: string | undefined | IWorkbenchColorTheme, settingsTarget: ThemeSettingTarget): Promise<IWorkbenchColorTheme | null>;
 	getColorTheme(): IWorkbenchColorTheme;
-	/** Returns the selected theme and user customizations without window-local overlays. */
-	getBaseColorTheme(): IWorkbenchColorTheme;
+	/** Returns the theme with Forge's solid surfaces for startup, excluding temporary window overlays. */
+	getColorThemeForSplash(): IWorkbenchColorTheme;
 	getColorThemes(): Promise<IWorkbenchColorTheme[]>;
 	getMarketplaceColorThemes(publisher: string, name: string, version: string): Promise<IWorkbenchColorTheme[]>;
 	readonly onDidColorThemeChange: Event<IWorkbenchColorTheme>;

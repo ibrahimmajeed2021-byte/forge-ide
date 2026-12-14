@@ -48,7 +48,8 @@ import { IHostService } from '../../host/browser/host.js';
 import { toAction } from '../../../../base/common/actions.js';
 import { ISizeService } from '../../../../platform/theme/common/sizeService.js';
 import { ForgeThemeState } from '../common/forge/forgeThemeState.js';
-import { forgeWindowChromeClass, getForgeWorkbenchColors, getForgeWorkbenchCss } from './forgeWorkbenchAppearance.js';
+import { getForgeWorkbenchColors, getForgeWorkbenchCss, getForgeWorkspaceColors } from './forgeWorkbenchAppearance.js';
+import { forgeSolidChromeClass, forgeWindowChromeClass } from '../../../common/forgeAppearance.js';
 import './workbenchSizeService.js';
 
 // implementation
@@ -94,6 +95,7 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
 	private readonly colorThemeOverlays = new Set<{ getColors: (theme: IWorkbenchColorTheme) => IColorMap }>();
 	private readonly forgeTheme: ForgeThemeState | undefined;
 	private forgeChrome: { settings: NonNullable<ReturnType<ForgeThemeState['getChrome']>>; colors: IColorMap; css: string } | undefined;
+	private forgeColors: IColorMap | undefined;
 
 	private readonly fileIconThemeRegistry: ThemeRegistry<FileIconThemeData>;
 	private currentFileIconTheme: FileIconThemeData;
@@ -514,8 +516,10 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
 		});
 	}
 
-	public getBaseColorTheme(): IWorkbenchColorTheme {
-		return this.currentColorTheme.getBaseTheme();
+	public getColorThemeForSplash(): IWorkbenchColorTheme {
+		const theme = this.currentColorTheme.getBaseTheme();
+		theme.setTransientColors(this.forgeColors);
+		return theme;
 	}
 
 	private refreshColorThemeOverlays(): void {
@@ -538,6 +542,9 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
 		if (Boolean(chrome) !== Boolean(this.forgeChrome)) {
 			this.container.classList.toggle(forgeWindowChromeClass, Boolean(chrome));
 		}
+		if (chrome?.style !== this.forgeChrome?.settings.style) {
+			this.container.classList.toggle(forgeSolidChromeClass, !!chrome && chrome.style !== 'glass');
+		}
 		if (!chrome) {
 			this.forgeChrome = undefined;
 		} else {
@@ -547,9 +554,10 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
 				this.forgeChrome = { settings: chrome, colors, css: getForgeWorkbenchCss(chrome) };
 			}
 		}
-		const background = this.forgeTheme?.enabled ? colors?.[editorBackground] ?? baseTheme.getColor(editorBackground) : undefined;
+		this.forgeColors = chrome && this.forgeChrome ? { ...getForgeWorkspaceColors(chrome, baseTheme), ...this.forgeChrome.colors } : undefined;
+		const forgeColors = this.forgeColors;
+		const background = this.forgeTheme?.enabled ? forgeColors?.[editorBackground] ?? colors?.[editorBackground] ?? baseTheme.getColor(editorBackground) : undefined;
 		theme.setTransientTokenRules(background && this.forgeTheme?.getSyntax(theme.type, highContrast, background));
-		const forgeColors = this.forgeChrome?.colors;
 		theme.setTransientColors(colors && forgeColors ? { ...colors, ...forgeColors } : forgeColors ?? colors);
 	}
 

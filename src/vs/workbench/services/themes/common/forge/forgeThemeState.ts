@@ -5,7 +5,7 @@
 
 import { Color } from '../../../../../base/common/color.js';
 import { equals } from '../../../../../base/common/objects.js';
-import { IConfigurationChangeEvent, IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
+import { IConfigurationChangeEvent, IConfigurationService, isConfigured } from '../../../../../platform/configuration/common/configuration.js';
 import { ColorScheme, isHighContrast } from '../../../../../platform/theme/common/theme.js';
 import { getTokenClassificationRegistry, TokenStyle } from '../../../../../platform/theme/common/tokenClassificationRegistry.js';
 import type { ITransientTokenRules } from '../colorThemeData.js';
@@ -57,10 +57,12 @@ function createTokenRules(config: ForgeSyntaxConfig, accent: Color, background: 
 const reduceTransparencySetting = 'workbench.reduceTransparency';
 
 function readSettings(configurationService: IConfigurationService) {
+	const interfaceStyle = parseForgeInterfaceStyle(configurationService.getValue(ForgeSettings.InterfaceStyle));
+	const syntax = configurationService.inspect(ForgeSettings.Syntax);
 	return {
-		interfaceStyle: parseForgeInterfaceStyle(configurationService.getValue(ForgeSettings.InterfaceStyle)),
+		interfaceStyle,
 		theme: parseForgeTheme(configurationService.getValue(ForgeSettings.Theme)),
-		syntax: parseForgeSyntax(configurationService.getValue(ForgeSettings.Syntax)),
+		syntax: parseForgeSyntax(interfaceStyle === 'off' && !isConfigured(syntax) && syntax.policyValue === undefined && syntax.memoryValue === undefined ? undefined : syntax.value),
 		reduceTransparency: configurationService.getValue(reduceTransparencySetting) === 'on',
 	};
 }
@@ -74,7 +76,7 @@ export class ForgeThemeState {
 
 	constructor(private readonly configurationService: IConfigurationService) {
 		this.settings = readSettings(configurationService);
-		this.accent = forgeAccent(this.settings.theme);
+		this.accent = forgeAccent(this.settings.theme, this.settings.interfaceStyle === 'off' ? 'glass' : this.settings.interfaceStyle);
 	}
 
 	updateConfiguration(event: Pick<IConfigurationChangeEvent, 'affectsConfiguration'>): boolean {
@@ -91,10 +93,10 @@ export class ForgeThemeState {
 		const syntaxEnabled = next.syntax.mode !== 'theme' || this.settings.syntax.mode !== 'theme';
 		const { density, ...palette } = next.theme;
 		const { density: previousDensity, ...previousPalette } = this.settings.theme;
-		const paletteChanged = !equals(palette, previousPalette);
-		const accent = paletteChanged ? forgeAccent(next.theme) : this.accent;
+		const paletteChanged = next.interfaceStyle !== this.settings.interfaceStyle || !equals(palette, previousPalette);
+		const accent = paletteChanged ? forgeAccent(next.theme, next.interfaceStyle === 'off' ? 'glass' : next.interfaceStyle) : this.accent;
 		const syntaxChanged = !equals(next.syntax, this.settings.syntax) || (next.syntax.mode === 'automatic' && !accent.equals(this.accent));
-		const paintChanged = next.interfaceStyle !== this.settings.interfaceStyle || density !== previousDensity
+		const paintChanged = density !== previousDensity
 			|| (next.interfaceStyle === 'glass' && next.reduceTransparency !== this.settings.reduceTransparency);
 		if (paletteChanged) {
 			this.chrome = undefined;
@@ -119,7 +121,7 @@ export class ForgeThemeState {
 
 		const light = type === ColorScheme.LIGHT;
 		if (this.chrome?.light !== light) {
-			this.chrome = { light, palette: generateForgePalette(theme, light, this.accent) };
+			this.chrome = { light, palette: generateForgePalette(theme, light, interfaceStyle, this.accent) };
 		}
 		return { style: interfaceStyle, density: theme.density, reduceTransparency, palette: this.chrome.palette };
 	}

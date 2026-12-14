@@ -104,10 +104,20 @@ export function getFloatingPanelOuterMargin(layoutService: IWorkbenchLayoutServi
 }
 
 export const enum ActivityBarPosition {
+	AUTO = 'auto',
 	DEFAULT = 'default',
 	TOP = 'top',
 	BOTTOM = 'bottom',
 	HIDDEN = 'hidden'
+}
+
+/** Resolves the primary rail without modifying the stored Activity Bar location. */
+export function getPrimaryActivityBarPosition(configurationService: IConfigurationService, forgeChrome = false): ActivityBarPosition {
+	const location = configurationService.getValue<ActivityBarPosition>(LayoutSettings.ACTIVITY_BAR_LOCATION);
+	if (!location || location === ActivityBarPosition.AUTO) {
+		return forgeChrome ? ActivityBarPosition.TOP : ActivityBarPosition.DEFAULT;
+	}
+	return location;
 }
 
 /**
@@ -117,11 +127,11 @@ export const enum ActivityBarPosition {
  * bar is hidden. The title bar only owns the menu while the custom title bar is shown in
  * the main window; otherwise the activity bar keeps it so that the menu remains reachable.
  */
-export function isCompactMenuInTitlebar(configurationService: IConfigurationService): boolean {
-	const activityBarLocation = configurationService.getValue<ActivityBarPosition>(LayoutSettings.ACTIVITY_BAR_LOCATION);
+export function isCompactMenuInTitlebar(configurationService: IConfigurationService, forgeChrome = false): boolean {
+	const activityBarLocation = getPrimaryActivityBarPosition(configurationService, forgeChrome);
 	return getMenuBarVisibility(configurationService) === 'compact'
 		&& (activityBarLocation === ActivityBarPosition.TOP || activityBarLocation === ActivityBarPosition.BOTTOM || activityBarLocation === ActivityBarPosition.HIDDEN)
-		&& shouldShowCustomTitleBar(configurationService, mainWindow);
+		&& shouldShowCustomTitleBar(configurationService, mainWindow, undefined, forgeChrome);
 }
 
 export const enum EditorTabsMode {
@@ -825,7 +835,7 @@ export interface IWorkbenchLayoutService extends ILayoutService {
 	getVisibleNeighborPart(part: Parts, direction: Direction): Parts | undefined;
 }
 
-export function shouldShowCustomTitleBar(configurationService: IConfigurationService, window: Window, menuBarToggled?: boolean): boolean {
+export function shouldShowCustomTitleBar(configurationService: IConfigurationService, window: Window, menuBarToggled?: boolean, forgeChrome = false): boolean {
 	if (!hasCustomTitlebar(configurationService)) {
 		return false;
 	}
@@ -840,7 +850,7 @@ export function shouldShowCustomTitleBar(configurationService: IConfigurationSer
 		}
 	}
 
-	if (!isTitleBarEmpty(configurationService, window)) {
+	if (!isTitleBarEmpty(configurationService, window, forgeChrome)) {
 		return true;
 	}
 
@@ -881,7 +891,7 @@ export function shouldShowCustomTitleBar(configurationService: IConfigurationSer
 	}
 }
 
-function isTitleBarEmpty(configurationService: IConfigurationService, window: Window): boolean {
+function isTitleBarEmpty(configurationService: IConfigurationService, window: Window, forgeChrome: boolean): boolean {
 
 	// with the command center enabled, we should always show
 	if (configurationService.getValue<boolean>(LayoutSettings.COMMAND_CENTER)) {
@@ -889,7 +899,7 @@ function isTitleBarEmpty(configurationService: IConfigurationService, window: Wi
 	}
 
 	// with the activity bar on top, we should always show
-	const activityBarPosition = configurationService.getValue<ActivityBarPosition>(LayoutSettings.ACTIVITY_BAR_LOCATION);
+	const activityBarPosition = getPrimaryActivityBarPosition(configurationService, forgeChrome);
 	if (activityBarPosition === ActivityBarPosition.TOP || activityBarPosition === ActivityBarPosition.BOTTOM) {
 		return false;
 	}

@@ -10,6 +10,7 @@ import { ActionsOrientation } from '../../../../base/browser/ui/actionbar/action
 import { Part } from '../../part.js';
 import { mainWindow } from '../../../../base/browser/window.js';
 import { ActivityBarPosition, IWorkbenchLayoutService, LayoutSettings, Parts, Position, FLOATING_PANEL_INNER_MARGIN, FLOATING_PANEL_MARGIN, getFloatingPanelMargin, getFloatingPanelOuterMargin, isFloatingTopEdgeExposed, isCompactMenuInTitlebar } from '../../../services/layout/browser/layoutService.js';
+import { forgeWindowChromeClass } from '../../../common/forgeAppearance.js';
 import { IInstantiationService, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
 import { DisposableStore, MutableDisposable } from '../../../../base/common/lifecycle.js';
 import { ToggleSidebarPositionAction, ToggleSidebarVisibilityAction } from '../../actions/layoutActions.js';
@@ -506,7 +507,8 @@ export class ActivityBarCompositeBar extends PaneCompositeBar {
 	 * The activity bar owns the compact menu unless the titlebar does (see {@link isCompactMenuInTitlebar}).
 	 */
 	private shouldInstallMenubar(): boolean {
-		return getMenuBarVisibility(this.configurationService) === 'compact' && !isCompactMenuInTitlebar(this.configurationService);
+		const forgeChrome = this.layoutService.mainContainer.classList.contains(forgeWindowChromeClass);
+		return getMenuBarVisibility(this.configurationService) === 'compact' && !isCompactMenuInTitlebar(this.configurationService, forgeChrome);
 	}
 
 	private fillContextMenuActions(actions: IAction[], e?: MouseEvent | GestureEvent) {
@@ -644,8 +646,7 @@ export class ActivityBarCompositeBar extends PaneCompositeBar {
 		];
 
 		// Show size submenu only when activity bar is in default position
-		const activityBarPosition = this.configurationService.getValue<string>(LayoutSettings.ACTIVITY_BAR_LOCATION);
-		if (activityBarPosition === ActivityBarPosition.DEFAULT) {
+		if (this.part === Parts.ACTIVITYBAR_PART) {
 			const isCompact = this.configurationService.getValue<boolean>(LayoutSettings.ACTIVITY_BAR_COMPACT) ?? false;
 			const sizeActions = [
 				toAction({ id: 'workbench.action.activityBar.size.default', label: localize('activityBarSizeDefault', "Default"), checked: !isCompact, run: () => this.configurationService.updateValue(LayoutSettings.ACTIVITY_BAR_COMPACT, false) }),
@@ -668,12 +669,32 @@ export class ActivityBarCompositeBar extends PaneCompositeBar {
 registerAction2(class extends Action2 {
 	constructor() {
 		super({
+			id: 'workbench.action.activityBarLocation.auto',
+			title: localize2('positionActivityBarAuto', "Set Activity Bar Position to Automatic"),
+			shortTitle: localize('activityBarAuto', "Automatic"),
+			category: Categories.View,
+			toggled: ContextKeyExpr.equals(`config.${LayoutSettings.ACTIVITY_BAR_LOCATION}`, ActivityBarPosition.AUTO),
+			menu: [
+				{ id: MenuId.ActivityBarPositionMenu, order: 0, when: IsSessionsWindowContext.negate() },
+				{ id: MenuId.CommandPalette, when: ContextKeyExpr.and(ContextKeyExpr.notEquals(`config.${LayoutSettings.ACTIVITY_BAR_LOCATION}`, ActivityBarPosition.AUTO), IsSessionsWindowContext.negate()) },
+			],
+		});
+	}
+
+	override run(accessor: ServicesAccessor): Promise<void> {
+		return accessor.get(IConfigurationService).updateValue(LayoutSettings.ACTIVITY_BAR_LOCATION, ActivityBarPosition.AUTO);
+	}
+});
+
+registerAction2(class extends Action2 {
+	constructor() {
+		super({
 			id: 'workbench.action.activityBarLocation.default',
 			title: {
 				...localize2('positionActivityBarDefault', 'Move Activity Bar to Side'),
 				mnemonicTitle: localize({ key: 'miDefaultActivityBar', comment: ['&& denotes a mnemonic'] }, "&&Default"),
 			},
-			shortTitle: localize('default', "Default"),
+			shortTitle: localize('activityBarSide', "Side"),
 			category: Categories.View,
 			toggled: ContextKeyExpr.equals(`config.${LayoutSettings.ACTIVITY_BAR_LOCATION}`, ActivityBarPosition.DEFAULT),
 			menu: [{

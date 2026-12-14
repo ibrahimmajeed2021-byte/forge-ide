@@ -62,7 +62,7 @@ suite('CompositeBar overflow', () => {
 		workbench.remove();
 	});
 
-	function createBar(options: { count: number; compositeSize: number; overflowActionSize: number; pinned?: (index: number) => boolean; parent?: HTMLElement }) {
+	function createBar(options: { count: number; compositeSize: number; overflowActionSize: number; pinned?: (index: number) => boolean; parent?: HTMLElement; orientation?: ActionsOrientation }) {
 		const menus: IContextMenuDelegate[] = [];
 		const instantiationService = workbenchInstantiationService(undefined, store);
 		instantiationService.stub(IContextMenuService, { showContextMenu: (delegate: IContextMenuDelegate) => { menus.push(delegate); } });
@@ -72,7 +72,7 @@ suite('CompositeBar overflow', () => {
 		const activityActions = new Map<string, CompositeBarAction>();
 		const barOptions: ICompositeBarOptions = {
 			icon: true,
-			orientation: ActionsOrientation.VERTICAL,
+			orientation: options.orientation ?? ActionsOrientation.VERTICAL,
 			colors: () => ({}),
 			compositeSize: options.compositeSize,
 			overflowActionSize: options.overflowActionSize,
@@ -211,6 +211,23 @@ suite('CompositeBar overflow', () => {
 
 		await actions[1].run();
 		assert.deepStrictEqual(await rendered(bar, parent, menus), expected(['view0', 'view1', 'view4'], ['view2', 'view3']));
+	});
+
+	test('a narrow workspace rail keeps keyboard focus and names the views that move into overflow', async () => {
+		const { bar, menus, parent } = createBar({ count: 7, compositeSize: 28, overflowActionSize: 28, orientation: ActionsOrientation.HORIZONTAL });
+		bar.layout(new Dimension(224, 35));
+		bar.focus(5);
+		bar.layout(new Dimension(112, 35));
+
+		const focusedLabel = () => mainWindow.document.activeElement?.closest('.action-item')?.querySelector('.action-label')?.getAttribute('aria-label');
+		assert.strictEqual(focusedLabel(), 'Additional Views');
+		assert.deepStrictEqual(await rendered(bar, parent, menus), expected(['view0', 'view1', 'view2'], ['view3', 'view4', 'view5', 'view6']));
+		const actions = menus.at(-1)!.getActions();
+		assert.deepStrictEqual(actions.map(action => action.label), ['View 3', 'View 4', 'View 5', 'View 6']);
+		await actions[2].run();
+		assert.deepStrictEqual(await rendered(bar, parent, menus), expected(['view0', 'view1', 'view5'], ['view2', 'view3', 'view4', 'view6']));
+		bar.layout(new Dimension(224, 35));
+		assert.strictEqual(focusedLabel(), 'View 5');
 	});
 
 	test('rendered items match the configured stride and stay within the height', async () => {

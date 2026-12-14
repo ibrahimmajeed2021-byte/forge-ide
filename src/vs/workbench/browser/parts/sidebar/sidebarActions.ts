@@ -4,8 +4,8 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/sidebarpart.css';
-import { localize2 } from '../../../../nls.js';
-import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
+import { localize, localize2 } from '../../../../nls.js';
+import { Action2, MenuId, MenuRegistry, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { IWorkbenchLayoutService, Parts } from '../../../services/layout/browser/layoutService.js';
 import { KeyMod, KeyCode } from '../../../../base/common/keyCodes.js';
 import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
@@ -14,6 +14,26 @@ import { Categories } from '../../../../platform/action/common/actionCommonCateg
 import { IPaneCompositePartService } from '../../../services/panecomposite/browser/panecomposite.js';
 import { ViewContainerLocation } from '../../../common/views.js';
 import { SideBarVisibleContext } from '../../../common/contextkeys.js';
+import { Codicon } from '../../../../base/common/codicons.js';
+import { RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
+import { openForgeAppearanceActionId } from '../titlebar/titlebarActions.js';
+
+export const ForgeWorkspaceChromeContext = new RawContextKey<boolean>('forgeWorkspaceChrome', false);
+
+const workspaceSettingsMenu = new MenuId('ForgeWorkspaceSettings');
+MenuRegistry.appendMenuItem(MenuId.SidebarTitle, {
+	submenu: workspaceSettingsMenu,
+	title: localize('forge.workspace.settings', "Workspace Settings"),
+	icon: Codicon.settingsGear,
+	group: 'navigation',
+	when: ForgeWorkspaceChromeContext,
+});
+MenuRegistry.appendMenuItems([
+	{ id: workspaceSettingsMenu, item: { command: { id: openForgeAppearanceActionId, title: localize('forge.workspace.appearance', "Forge Appearance") }, group: '1_settings', order: 1 } },
+	{ id: workspaceSettingsMenu, item: { command: { id: 'workbench.action.openSettings2', title: localize('forge.workspace.openSettings', "Open Settings") }, group: '1_settings', order: 2 } },
+	{ id: workspaceSettingsMenu, item: { command: { id: 'workbench.action.openSettingsJson', title: localize('forge.workspace.openSettingsJson', "Open User Settings (JSON)") }, group: '1_settings', order: 3 } },
+	{ id: workspaceSettingsMenu, item: { command: { id: 'workbench.action.closeSidebar', title: localize('forge.workspace.hideSidebar', "Hide Primary Side Bar") }, group: '2_layout' } },
+]);
 
 registerAction2(class extends Action2 {
 

@@ -12,9 +12,12 @@ import { Action } from '../../../../../base/common/actions.js';
 import { DisposableStore, toDisposable } from '../../../../../base/common/lifecycle.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
 import { TestConfigurationService } from '../../../../../platform/configuration/test/common/testConfigurationService.js';
+import { editorBackground, editorForeground } from '../../../../../platform/theme/common/colorRegistry.js';
 import { ColorScheme } from '../../../../../platform/theme/common/theme.js';
-import { TITLE_BAR_ACTIVE_BACKGROUND } from '../../../../common/theme.js';
-import { forgeWindowChromeClass, getForgeWorkbenchColors, getForgeWorkbenchCss } from '../../browser/forgeWorkbenchAppearance.js';
+import { EDITOR_GROUP_HEADER_TABS_BACKGROUND, PANEL_BACKGROUND, SIDE_BAR_BACKGROUND, SIDE_BAR_FOREGROUND, TITLE_BAR_ACTIVE_BACKGROUND } from '../../../../common/theme.js';
+import { getForgeWorkbenchColors, getForgeWorkbenchCss, getForgeWorkspaceColors } from '../../browser/forgeWorkbenchAppearance.js';
+import { ColorThemeData } from '../../common/colorThemeData.js';
+import { forgeSolidChromeClass, forgeWindowChromeClass } from '../../../../common/forgeAppearance.js';
 import { ForgeSettings } from '../../common/forge/forgeThemeConfiguration.js';
 import { ForgeThemeState } from '../../common/forge/forgeThemeState.js';
 import { forgeToolbarOverflow } from '../../../../browser/parts/titlebar/forgeToolbar.js';
@@ -24,6 +27,7 @@ import { TestInstantiationService } from '../../../../../platform/instantiation/
 import { IPreferencesService } from '../../../preferences/common/preferences.js';
 import '../../../../browser/parts/titlebar/media/titlebarpart.css';
 import '../../../../browser/parts/titlebar/media/forgeTitlebar.css';
+import '../../../../contrib/modernUI/browser/media/frostedGlass.css';
 
 suite('Forge workbench appearance', () => {
 	const disposables = ensureNoDisposablesAreLeakedInTestSuite();
@@ -72,6 +76,72 @@ suite('Forge workbench appearance', () => {
 		assert.strictEqual(new Set(styleRules).size, 3);
 		assert.ok(styleRules[0].includes('backdrop-filter'));
 		assert.ok(!getForgeWorkbenchCss({ ...glass, reduceTransparency: true }).includes('backdrop-filter'));
+	});
+
+	test('applies coordinated workspace surfaces and preserves custom and light editor colours', () => {
+		const chrome = (style: string, type: ColorScheme) =>
+			new ForgeThemeState(new TestConfigurationService({ [ForgeSettings.InterfaceStyle]: style })).getChrome(type, false)!;
+		const darkTheme = ColorThemeData.createUnloadedThemeForThemeType(ColorScheme.DARK, { 'terminal.foreground': '#ddd' });
+		const oled = chrome('oled', ColorScheme.DARK);
+		const dark = getForgeWorkspaceColors(oled, darkTheme);
+		assert.deepStrictEqual(
+			[editorBackground, SIDE_BAR_BACKGROUND, PANEL_BACKGROUND, 'terminal.background'].map(id => dark[id].toString()),
+			['#000000', '#000000', '#000000', '#000000'],
+		);
+		const glass = getForgeWorkspaceColors(chrome('glass', ColorScheme.DARK), darkTheme);
+		const minimal = getForgeWorkspaceColors(chrome('minimal', ColorScheme.DARK), darkTheme);
+		assert.notDeepStrictEqual(glass[SIDE_BAR_BACKGROUND], glass[EDITOR_GROUP_HEADER_TABS_BACKGROUND]);
+		assert.deepStrictEqual(minimal[SIDE_BAR_BACKGROUND], minimal[EDITOR_GROUP_HEADER_TABS_BACKGROUND]);
+		assert.ok(glass[SIDE_BAR_FOREGROUND].getContrastRatio(glass[SIDE_BAR_BACKGROUND]) >= 4.5);
+		assert.ok(minimal[SIDE_BAR_FOREGROUND].getContrastRatio(minimal[SIDE_BAR_BACKGROUND]) >= 4.5);
+		assert.strictEqual(glass[editorBackground], undefined);
+		assert.strictEqual(minimal[editorBackground], undefined);
+
+		darkTheme.setCustomColors({ [editorBackground]: '#131415', [SIDE_BAR_BACKGROUND]: 'default' });
+		const overridden = getForgeWorkspaceColors(oled, darkTheme);
+		assert.strictEqual(overridden[editorBackground], undefined);
+		assert.strictEqual(overridden[SIDE_BAR_BACKGROUND], undefined);
+		darkTheme.setCustomColors({ [editorForeground]: '#151515' });
+		assert.strictEqual(getForgeWorkspaceColors(oled, darkTheme)[editorBackground], undefined);
+		const light = getForgeWorkspaceColors(chrome('oled', ColorScheme.LIGHT), ColorThemeData.createUnloadedThemeForThemeType(ColorScheme.LIGHT));
+		assert.strictEqual(light[editorBackground], undefined);
+		assert.strictEqual(light['terminal.background'], undefined);
+		assert.ok(light[SIDE_BAR_FOREGROUND].getContrastRatio(light[SIDE_BAR_BACKGROUND]) >= 4.5);
+	});
+
+	test('layers Glass surfaces and removes the Forge paint in high contrast and Classic', () => {
+		const state = new ForgeThemeState(new TestConfigurationService({ [ForgeSettings.InterfaceStyle]: 'glass' }));
+		const style = createStyleSheet(undefined, undefined, disposables.add(new DisposableStore()));
+		const workbench = $('.monaco-workbench.forge-window-chrome.vs-dark');
+		const header = $('.composite.title');
+		const sidebar = $('.part.sidebar', undefined, header);
+		workbench.append(sidebar);
+		mainWindow.document.body.append(workbench);
+		disposables.add(toDisposable(() => workbench.remove()));
+
+		workbench.style.setProperty('--vscode-strokeThickness', '1px');
+		style.textContent = getForgeWorkbenchCss(state.getChrome(ColorScheme.DARK, false)!);
+		assert.notStrictEqual(mainWindow.getComputedStyle(sidebar).boxShadow, 'none');
+		assert.ok(mainWindow.getComputedStyle(header).backgroundImage.startsWith('linear-gradient(112deg'));
+		workbench.classList.add('hc-black');
+		assert.strictEqual(mainWindow.getComputedStyle(header).backgroundImage, 'none');
+		workbench.classList.remove('hc-black', forgeWindowChromeClass);
+		assert.strictEqual(mainWindow.getComputedStyle(sidebar).boxShadow, 'none');
+	});
+
+	test('suppresses the existing popup glass effect on solid Forge styles', () => {
+		const popup = $('.quick-input-widget');
+		const workbench = $('.monaco-workbench.modern-ui-frosted-glass.forge-window-chrome', undefined, popup);
+		workbench.style.setProperty('--vscode-quickInput-background', 'rgb(25, 25, 25)');
+		mainWindow.document.body.append(workbench);
+		disposables.add(toDisposable(() => workbench.remove()));
+
+		const background = () => mainWindow.getComputedStyle(popup).getPropertyValue('--vscode-quickInput-background').trim();
+		if (mainWindow.matchMedia('(prefers-reduced-transparency: no-preference) and (forced-colors: none)').matches) {
+			assert.strictEqual(background(), 'transparent');
+		}
+		workbench.classList.add(forgeSolidChromeClass);
+		assert.strictEqual(background(), 'rgb(25, 25, 25)');
 	});
 
 	test('centres the workspace search and keeps enlarged controls in their lanes when the window narrows', () => {

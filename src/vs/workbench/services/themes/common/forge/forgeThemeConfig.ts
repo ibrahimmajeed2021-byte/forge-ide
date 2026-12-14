@@ -49,7 +49,7 @@ interface ForgeVersionedConfiguration {
 }
 
 export interface ForgeThemeConfig extends ForgeVersionedConfiguration {
-	readonly appearance: typeof forgeAppearances[number];
+	readonly appearance?: typeof forgeAppearances[number];
 	readonly density: typeof forgeDensities[number];
 	readonly accent?: string;
 	readonly background?: ForgeBackground;
@@ -129,7 +129,7 @@ export function parseForgeTheme(value: unknown): ForgeThemeConfig {
 	}
 	return {
 		version: 1,
-		appearance: choice(config.appearance, forgeAppearances, 'auto'),
+		appearance: forgeAppearances.find(appearance => appearance === config.appearance),
 		density: choice(config.density, forgeDensities, 'default'),
 		accent: hex(config.accent),
 		background: parseBackground(config.background),

@@ -5,7 +5,7 @@
 
 @supports (backdrop-filter: blur(12px)) and (background-color: color-mix(in srgb, black 92%, transparent)) {
 	@media (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
-		.monaco-workbench.modern-ui-frosted-glass:not(.hc-black):not(.hc-light) {
+		.monaco-workbench.modern-ui-frosted-glass:not(.hc-black):not(.hc-light):not(.forge-solid-chrome) {
 			/* Resolve theme colors here, before the surfaces replace their inherited background tokens. */
 			--modern-ui-glass-quick-input-background: color-mix(in srgb, var(--modern-ui-solid-quick-input-background) var(--modern-ui-glass-opacity, 92%), transparent);
 			--modern-ui-glass-menu-background: color-mix(in srgb, var(--modern-ui-solid-menu-background) var(--modern-ui-glass-opacity, 92%), transparent);
