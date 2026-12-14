@@ -19,6 +19,7 @@ import { URI, UriComponents } from '../../../base/common/uri.js';
 import { virtualMachineHint } from '../../../base/node/id.js';
 import { Promises, SymlinkSupport } from '../../../base/node/pfs.js';
 import { findFreePort, isPortFree } from '../../../base/node/ports.js';
+import { findExecutable } from '../../../base/node/processes.js';
 import { localize } from '../../../nls.js';
 import { ISerializableCommandAction } from '../../action/common/action.js';
 import { INativeOpenDialogOptions } from '../../dialogs/common/dialogs.js';
@@ -34,6 +35,7 @@ import { captureMacWindow, getMacScreenWindows } from './macScreenWindows.js';
 import { IGlobalKeybindingsMainService } from '../../globalKeybindings/electron-main/globalKeybindingsMainService.js';
 import { IGPUProcessMainService } from '../../gpu/electron-main/gpuProcessMainService.js';
 import { IProductService } from '../../product/common/productService.js';
+import { getResolvedShellEnv } from '../../shell/node/shellEnv.js';
 import { IPartsSplash } from '../../theme/common/themeService.js';
 import { IThemeMainService } from '../../theme/electron-main/themeMainService.js';
 import { defaultWindowState, ICodeWindow, LoadReason } from '../../window/electron-main/window.js';
@@ -663,6 +665,14 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 		} catch (error) {
 			if (error.code !== 'ENOENT') {
 				throw error; // throw on any error but file not found
+			}
+		}
+
+		if (this.productService.darwinCliName) {
+			const shellEnv = await getResolvedShellEnv(this.configurationService, this.logService, this.environmentMainService.args, process.env);
+			const existing = await findExecutable(this.productService.applicationName, undefined, undefined, { ...process.env, ...shellEnv });
+			if (existing && await Promises.realpath(existing) !== target) {
+				throw new Error(localize('shellCommandPathTaken', "The path '{0}' is already in use.", existing));
 			}
 		}
 
