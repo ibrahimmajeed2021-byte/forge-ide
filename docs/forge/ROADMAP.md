@@ -14,6 +14,8 @@ Forge IDE aims to be an accessibility-first editor that is dependable enough for
 
 **v0.2.2 Extension Lifecycle Management** requires registry signatures for Open VSX installs, updates and reinstalls. A rejected shared dependency leaves all affected extensions at their previous versions. See the [implementation report](V0.2.2.md) for the native regression results and the eight manual desktop checks.
 
+**v0.2.3 Git and GitHub Validation** passed all 12 manual acceptance checks without modifying the existing Git implementation. See [validation report](V0.2.3.md).
+
 ## Milestones
 
 | Version | Milestone | Scope |

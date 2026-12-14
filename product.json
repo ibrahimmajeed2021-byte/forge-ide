@@ -1,7 +1,7 @@
 {
 	"nameShort": "Forge IDE",
 	"nameLong": "Forge IDE",
-	"forgeVersion": "0.2.2",
+	"forgeVersion": "0.2.3",
 	"applicationName": "forge",
 	"dataFolderName": ".forge-ide",
 	"devUserDataFolderName": "Forge IDE Dev",
