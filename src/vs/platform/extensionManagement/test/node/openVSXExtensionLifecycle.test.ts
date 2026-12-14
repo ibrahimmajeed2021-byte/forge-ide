@@ -7,7 +7,8 @@ import assert from 'assert';
 import { generateKeyPairSync, sign } from 'crypto';
 import { mkdtemp, readFile, rm } from 'fs/promises';
 import { tmpdir } from 'os';
-import { Disposable } from '../../../../base/common/lifecycle.js';
+import { Event } from '../../../../base/common/event.js';
+import { Disposable, DisposableStore } from '../../../../base/common/lifecycle.js';
 import { join } from '../../../../base/common/path.js';
 import { VSBuffer } from '../../../../base/common/buffer.js';
 import { joinPath } from '../../../../base/common/resources.js';
@@ -173,6 +174,20 @@ suite('Open VSX native extension lifecycle', () => {
 		return (await service.getInstalled(ExtensionType.User)).map(extension => extension.manifest.version);
 	}
 
+	async function installedExtensions(): Promise<string[]> {
+		return (await service.getInstalled(ExtensionType.User)).map(extension => `${extension.identifier.id}@${extension.manifest.version}`).sort();
+	}
+
+	async function prepareSharedDependencyUpdates(companionDependencies = ['forge.helper']) {
+		await createPackage('1.0.0', { name: 'companion' });
+		await createPackage('1.0.0', { name: 'helper' });
+		await createPackage('2.0.0', { extensionDependencies: ['forge.helper'] });
+		await createPackage('2.0.0', { name: 'companion', extensionDependencies: companionDependencies });
+		await service.installFromGallery(galleryExtension('1.0.0'));
+		await service.installFromGallery(galleryExtension('1.0.0', 'companion'));
+		return [galleryExtension('2.0.0'), galleryExtension('2.0.0', 'companion')].map(extension => ({ extension, options: unsignedOptions }));
+	}
+
 	test('installs, updates, uninstalls and verifies a reinstall', async () => {
 		const previous = galleryExtension('1.0.0');
 		const next = galleryExtension('1.1.0');
@@ -212,8 +227,53 @@ suite('Open VSX native extension lifecycle', () => {
 
 		tamperedPackage = undefined;
 		await service.installFromGallery(galleryExtension('2.0.0'));
-		const installed = await service.getInstalled(ExtensionType.User);
-		assert.deepStrictEqual(installed.map(extension => `${extension.identifier.id}@${extension.manifest.version}`).sort(), ['forge.fixture@2.0.0', 'forge.helper@1.0.0', 'forge.pack-item@1.0.0']);
+		assert.deepStrictEqual(await installedExtensions(), ['forge.fixture@2.0.0', 'forge.helper@1.0.0', 'forge.pack-item@1.0.0']);
+	});
+
+	test('preserves both installed versions when their shared dependency fails verification', async () => {
+		const updates = await prepareSharedDependencyUpdates();
+		tamperedPackage = 'helper';
+		const results = await service.installGalleryExtensions(updates);
+		assert.deepStrictEqual(results.map(result => [result.identifier.id, result.error?.name]).sort(), [
+			['forge.companion', verificationFailure.name],
+			['forge.fixture', verificationFailure.name],
+			['forge.helper', verificationFailure.name],
+		]);
+		assert.deepStrictEqual(await installedExtensions(), ['forge.companion@1.0.0', 'forge.fixture@1.0.0']);
+
+		tamperedPackage = undefined;
+		const retry = await service.installGalleryExtensions(updates);
+		assert.deepStrictEqual(retry.map(result => [result.identifier.id, result.local?.manifest.version]).sort(), [
+			['forge.companion', '2.0.0'],
+			['forge.fixture', '2.0.0'],
+			['forge.helper', '1.0.0'],
+		]);
+		assert.deepStrictEqual(await installedExtensions(), ['forge.companion@2.0.0', 'forge.fixture@2.0.0', 'forge.helper@1.0.0']);
+	});
+
+	test('retains a verified shared dependency when its first requesting update fails', async () => {
+		const updates = await prepareSharedDependencyUpdates(['forge.helper', 'forge.extra']);
+		await createPackage('1.0.0', { name: 'extra' });
+		const helperRequested = Event.toPromise(Event.filter(service.onInstallExtension, event => event.identifier.id === 'forge.helper'), disposables.add(new DisposableStore()));
+		const gallery = services.get(IExtensionGalleryService);
+		const getManifest = gallery.getManifest;
+		gallery.getManifest = async (extension, ...args) => {
+			// Let the fixture schedule the helper before the companion discovers it.
+			if (extension.identifier.id === 'forge.extra') {
+				await helperRequested;
+			}
+			return getManifest(extension, ...args);
+		};
+
+		tamperedPackage = 'fixture';
+		const results = await service.installGalleryExtensions(updates);
+		assert.deepStrictEqual(results.map(result => [result.identifier.id, result.error?.name ?? result.local?.manifest.version]).sort(), [
+			['forge.companion', '2.0.0'],
+			['forge.extra', '1.0.0'],
+			['forge.fixture', verificationFailure.name],
+			['forge.helper', '1.0.0'],
+		]);
+		assert.deepStrictEqual(await installedExtensions(), ['forge.companion@2.0.0', 'forge.extra@1.0.0', 'forge.fixture@1.0.0', 'forge.helper@1.0.0']);
 	});
 
 	test('preserves the installed version when a dependency is missing or the update download is interrupted', async () => {

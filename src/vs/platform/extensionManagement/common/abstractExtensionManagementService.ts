@@ -291,14 +291,19 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 
 	protected async installExtensions(extensions: InstallableExtension[]): Promise<InstallExtensionResult[]> {
 		const installExtensionResultsMap = new Map<string, InstallExtensionResult & { profileLocation: URI }>();
-		const installingExtensionsMap = new Map<string, { task: IInstallExtensionTask; root: IInstallExtensionTask | undefined; uninstallTaskToWaitFor?: IUninstallExtensionTask }>();
+		const installingExtensionsMap = new Map<string, { task: IInstallExtensionTask; roots: Set<IInstallExtensionTask>; uninstallTaskToWaitFor?: IUninstallExtensionTask }>();
 		const alreadyRequestedInstallations: Promise<ILocalExtension>[] = [];
 
 		const getInstallExtensionTaskKey = (extension: IGalleryExtension, profileLocation: URI) => `${ExtensionKey.create(extension).toString()}-${profileLocation.toString()}`;
 		const createInstallExtensionTask = (manifest: IExtensionManifest, extension: IGalleryExtension | URI, options: InstallExtensionTaskOptions, root: IInstallExtensionTask | undefined): void => {
 			let uninstallTaskToWaitFor;
 			if (!URI.isUri(extension)) {
-				if (installingExtensionsMap.has(`${extension.identifier.id.toLowerCase()}-${options.profileLocation.toString()}`)) {
+				const installation = installingExtensionsMap.get(`${extension.identifier.id.toLowerCase()}-${options.profileLocation.toString()}`);
+				if (installation) {
+					// A dependency task may be shared by several roots. Explicit requests have no owning roots.
+					if (root && installation.roots.size) {
+						installation.roots.add(root);
+					}
 					return;
 				}
 				const existingInstallingExtension = this.installingExtensions.get(getInstallExtensionTaskKey(extension, options.profileLocation));
@@ -332,7 +337,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 			}
 			const installExtensionTask = this.createInstallExtensionTask(manifest, extension, options);
 			const key = `${getGalleryExtensionId(manifest.publisher, manifest.name)}-${options.profileLocation.toString()}`;
-			installingExtensionsMap.set(key, { task: installExtensionTask, root, uninstallTaskToWaitFor });
+			installingExtensionsMap.set(key, { task: installExtensionTask, roots: new Set(root ? [root] : []), uninstallTaskToWaitFor });
 			this._onInstallExtension.fire({ identifier: installExtensionTask.identifier, source: extension, profileLocation: options.profileLocation });
 			this.logService.info('Installing extension:', installExtensionTask.identifier.id, options);
 			// only cache gallery extensions tasks
@@ -501,13 +506,15 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 			const started = new Map<IInstallExtensionTask, Promise<void>>();
 			const prerequisites = new Map<IInstallExtensionTask, Promise<void>[]>();
 			for (const installation of installations) {
-				const { task, root } = installation[1];
-				if (root && !URI.isUri(root.source) && isOpenVSXGallery(null, root.source)) {
-					const result = runInstall(installation);
-					started.set(task, result);
-					const siblings = prerequisites.get(root) ?? [];
-					siblings.push(result);
-					prerequisites.set(root, siblings);
+				const { task, roots } = installation[1];
+				for (const root of roots) {
+					if (!URI.isUri(root.source) && isOpenVSXGallery(null, root.source)) {
+						const result = started.get(task) ?? runInstall(installation);
+						started.set(task, result);
+						const rootPrerequisites = prerequisites.get(root) ?? [];
+						rootPrerequisites.push(result);
+						prerequisites.set(root, rootPrerequisites);
+					}
 				}
 			}
 			await this.joinAllSettled(installations.map(installation => {
@@ -542,15 +549,15 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 			const getErrorResult = (task: IInstallExtensionTask) => ({ identifier: task.identifier, operation: InstallOperation.Install, source: task.source, context: task.options.context, profileLocation: task.options.profileLocation, error });
 
 			const rollbackTasks: IUninstallExtensionTask[] = [];
-			for (const [key, { task, root }] of installingExtensionsMap) {
+			for (const [key, { task, roots }] of installingExtensionsMap) {
 				const result = installExtensionResultsMap.get(key);
 				if (!result) {
 					task.waitUntilTaskIsFinished().catch(() => { });
 					task.cancel();
 					installExtensionResultsMap.set(key, getErrorResult(task));
 				}
-				// If the extension is installed by a root task and the root task is failed, then uninstall the extension
-				else if (result.local && root && !installExtensionResultsMap.get(`${root.identifier.id.toLowerCase()}-${task.options.profileLocation.toString()}`)?.local) {
+				// Roll back a dependency only if every root that requested it failed.
+				else if (result.local && roots.size && [...roots].every(root => !installExtensionResultsMap.get(`${root.identifier.id.toLowerCase()}-${root.options.profileLocation.toString()}`)?.local)) {
 					rollbackTasks.push(this.createUninstallExtensionTask(result.local, { versionOnly: true, profileLocation: task.options.profileLocation }));
 					installExtensionResultsMap.set(key, getErrorResult(task));
 				}
