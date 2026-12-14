@@ -16,6 +16,8 @@ Forge IDE aims to be an accessibility-first editor that is dependable enough for
 
 **v0.2.3 Git and GitHub Validation** passed all 12 manual acceptance checks without modifying the existing Git implementation. See [validation report](V0.2.3.md).
 
+**v0.4.1 Central Design System and Theme Architecture** is approved for review. The three Forge interface styles, Automatic syntax, gradients, existing editor themes, restart persistence, appearance restoration, and Git, terminal, and editing workflows passed all nine user-reported manual checks. The implementation recorded 156 passing automated tests. See the [implementation report](V0.4.1.md#validation).
+
 ## Milestones
 
 | Version | Milestone | Scope |
@@ -23,6 +25,7 @@ Forge IDE aims to be an accessibility-first editor that is dependable enough for
 | v0.2.3 | Git and GitHub validation | Exercise the built-in Git and GitHub integration in Forge. Verify local repository workflows, GitHub sign-in, and remote operations through the existing extensions and authentication paths. |
 | v0.3 | Performance baseline | Record repeatable startup, memory, CPU, GPU, battery, and thermal measurements on the reference hardware. |
 | v0.4 | Modern macOS-inspired interface | Refine the interface using native macOS design conventions and establish a central theme architecture for workbench and editor colours. Preserve familiar editor workflows and keyboard access. |
+| v0.4.1 | Central Design System and Theme Architecture | Introduce Forge Glass, Minimal, and OLED for selected workbench surfaces, a versioned theme configuration, and Automatic, Preset, and Custom syntax modes. Manual acceptance passed and the implementation is ready for review. |
 | v0.5 | Integrated Theme and Syntax Studio | Provide solid colours, multi-stop gradients, and photographic themes with live previews. Automatically match syntax colours to the active theme, offer approximately 30 syntax presets, and support full manual customisation of theme colours and syntax tokens with contrast validation. |
 | v0.6 | Accessibility and typography | Provide independent typography controls for the editor and interface areas. Validate keyboard navigation, VoiceOver, contrast, and layout at larger text sizes. |
 | v0.7 | Performance optimisation | Optimise workloads against the v0.3 baseline and report measured changes. |
