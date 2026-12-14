@@ -15,6 +15,10 @@ import { IAction } from '../../../../base/common/actions.js';
 import { IsMainWindowFullscreenContext, IsCompactTitleBarContext, IsSessionsWindowContext, TitleBarStyleContext, TitleBarVisibleContext } from '../../../common/contextkeys.js';
 import { CustomTitleBarVisibility, TitleBarSetting, TitlebarStyle } from '../../../../platform/window/common/window.js';
 import { NotificationsPosition, NotificationsSettings } from '../../../common/notifications.js';
+import { Codicon } from '../../../../base/common/codicons.js';
+import { IPreferencesService } from '../../../services/preferences/common/preferences.js';
+import { ForgeSettings } from '../../../services/themes/common/forge/forgeThemeConfiguration.js';
+import { forgeInterfaceStyles } from '../../../services/themes/common/forge/forgeThemeConfig.js';
 
 /**
  * Menu group for actions contributed to {@link MenuId.TitleBar} that should render
@@ -23,6 +27,33 @@ import { NotificationsPosition, NotificationsSettings } from '../../../common/no
  * when layout controls are toggled off.
  */
 export const TitleBarLeadingActionsGroup = '0_leading';
+
+export const openForgeAppearanceActionId = 'forge.action.openAppearance';
+
+registerAction2(class OpenForgeAppearance extends Action2 {
+	constructor() {
+		super({
+			id: openForgeAppearanceActionId,
+			title: localize2('forge.openAppearance', "Forge Appearance"),
+			icon: Codicon.colorMode,
+			f1: true,
+			menu: {
+				id: MenuId.TitleBar,
+				group: TitleBarLeadingActionsGroup,
+				order: 1,
+				when: ContextKeyExpr.and(
+					IsSessionsWindowContext.negate(),
+					ContextKeyExpr.or(...forgeInterfaceStyles.filter(style => style !== 'off').map(style => ContextKeyExpr.equals(`config.${ForgeSettings.InterfaceStyle}`, style))),
+				),
+			},
+		});
+	}
+
+	override async run(accessor: ServicesAccessor): Promise<void> {
+		const query = [ForgeSettings.InterfaceStyle, ForgeSettings.Theme, ForgeSettings.Syntax].map(setting => `@id:${setting}`).join(' ');
+		await accessor.get(IPreferencesService).openApplicationSettings({ query, jsonEditor: false });
+	}
+});
 
 // --- Context Menu Actions --- //
 

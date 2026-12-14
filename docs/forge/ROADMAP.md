@@ -18,6 +18,8 @@ Forge IDE aims to be an accessibility-first editor that is dependable enough for
 
 **v0.4.1 Central Design System and Theme Architecture** is approved for review. The three Forge interface styles, Automatic syntax, gradients, existing editor themes, restart persistence, appearance restoration, and Git, terminal, and editing workflows passed all nine user-reported manual checks. The implementation recorded 156 passing automated tests. See the [implementation report](V0.4.1.md#validation).
 
+**v0.4.2 Original Window and Toolbar** brings Forge's branded macOS title bar, workspace search, and appearance shortcut together in a single toolbar. The implementation recorded 226 passing automated tests and eight platform-specific skips. See the [validation and manual acceptance record](V0.4.2.md#validation-and-manual-acceptance).
+
 ## Milestones
 
 | Version | Milestone | Scope |
@@ -26,6 +28,8 @@ Forge IDE aims to be an accessibility-first editor that is dependable enough for
 | v0.3 | Performance baseline | Record repeatable startup, memory, CPU, GPU, battery, and thermal measurements on the reference hardware. |
 | v0.4 | Modern macOS-inspired interface | Refine the interface using native macOS design conventions and establish a central theme architecture for workbench and editor colours. Preserve familiar editor workflows and keyboard access. |
 | v0.4.1 | Central Design System and Theme Architecture | Introduce Forge Glass, Minimal, and OLED for selected workbench surfaces, a versioned theme configuration, and Automatic, Preset, and Custom syntax modes. Manual acceptance passed and the implementation is ready for review. |
+| v0.4.2 | Original Window and Toolbar | Introduce the branded macOS toolbar, centered workspace search, and Forge Appearance shortcut. Derive accent and Automatic syntax colours from solid or gradient backgrounds. |
+| v0.4.5 | Forge Settings Centre | Give users a dedicated, easy-to-navigate place to find and change common Forge settings, starting with appearance. Group related options and explain their effects in plain language. |
 | v0.5 | Integrated Theme and Syntax Studio | Provide solid colours, multi-stop gradients, and photographic themes with live previews. Automatically match syntax colours to the active theme, offer approximately 30 syntax presets, and support full manual customisation of theme colours and syntax tokens with contrast validation. |
 | v0.6 | Accessibility and typography | Provide independent typography controls for the editor and interface areas. Validate keyboard navigation, VoiceOver, contrast, and layout at larger text sizes. |
 | v0.7 | Performance optimisation | Optimise workloads against the v0.3 baseline and report measured changes. |

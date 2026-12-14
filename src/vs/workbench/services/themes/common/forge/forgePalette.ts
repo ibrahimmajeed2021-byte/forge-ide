@@ -3,7 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { Color } from '../../../../../base/common/color.js';
+import { Color, HSLA } from '../../../../../base/common/color.js';
 import { ForgeThemeConfig } from './forgeThemeConfig.js';
 
 export const textContrast = 4.5;
@@ -56,12 +56,44 @@ export function readableColor(preferred: Color, backgrounds: readonly Color[], r
 }
 
 export function forgeAccent(config: ForgeThemeConfig): Color {
-	return Color.fromHex(config.accent ?? '#a37aff');
+	if (config.accent) {
+		return Color.fromHex(config.accent);
+	}
+
+	const solid = config.components.titleBar?.background ?? (config.background?.kind === 'solid' ? config.background.color : undefined);
+	const stops = solid ? [{ color: solid, offset: 50 }] : config.background?.kind === 'gradient' ? config.background.stops : [];
+	let x = 0;
+	let y = 0;
+	let dominantHue = 0;
+	let strongestWeight = 0;
+	for (let index = 0; index < stops.length; index++) {
+		const stop = stops[index];
+		const { h, s, l } = Color.fromHex(stop.color).hsla;
+		// Integrate each stop's share of the gradient, including the flat regions
+		// outside its first and last stops. Chromatic stops contribute more hue.
+		const previous = stops[index - 1]?.offset ?? 0;
+		const next = stops[index + 1]?.offset ?? 100;
+		const start = index === 0 ? previous : (previous + stop.offset) / 2;
+		const end = index === stops.length - 1 ? next : (stop.offset + next) / 2;
+		const weight = (end - start) * s * (1 - Math.abs(2 * l - 1));
+		const angle = h * Math.PI / 180;
+		x += Math.cos(angle) * weight;
+		y += Math.sin(angle) * weight;
+		if (weight > strongestWeight) {
+			strongestWeight = weight;
+			dominantHue = h;
+		}
+	}
+
+	if (strongestWeight === 0) {
+		return Color.fromHex('#a37aff');
+	}
+	const hue = Math.hypot(x, y) < 0.01 ? dominantHue : (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+	return new Color(new HSLA(hue, 0.76, 0.65, 1));
 }
 
-export function generateForgePalette(config: ForgeThemeConfig, baseIsLight: boolean) {
+export function generateForgePalette(config: ForgeThemeConfig, baseIsLight: boolean, accent = forgeAccent(config)) {
 	const light = config.appearance === 'light' || (config.appearance === 'auto' && baseIsLight);
-	const accent = forgeAccent(config);
 	const ink = Color.fromHex(light ? '#251a36' : '#f2eaff');
 	const canvas = Color.fromHex(light ? '#f3eefb' : config.appearance === 'oled' ? '#000000' : '#191528');
 
@@ -92,6 +124,8 @@ export function generateForgePalette(config: ForgeThemeConfig, baseIsLight: bool
 		border: titleOverride?.border ? Color.fromHex(titleOverride.border) : canvas.mix(accent, 0.35),
 	};
 	const gradientCss = gradient && `linear-gradient(${gradient.angle}deg in srgb-linear, ${gradient.stops.map((stop, index) => `${stops[index]} ${stop.offset}%`).join(', ')})`;
+	const frame = canvas.mix(accent, 0.48);
+	const frameImage = gradient && `linear-gradient(${gradient.angle}deg in srgb-linear, ${gradient.stops.map((stop, index) => `${stops[index].mix(accent, 0.55)} ${stop.offset}%`).join(', ')})`;
 
 	const commandCenter = surface('commandCenter', canvas.mix(accent, 0.08));
 	const hover = commandCenter.background.mix(accent, 0.17);
@@ -107,6 +141,8 @@ export function generateForgePalette(config: ForgeThemeConfig, baseIsLight: bool
 		titleBar,
 		titleStops: stops,
 		gradientCss,
+		frame,
+		frameImage,
 		commandCenter,
 		commandHover: { background: hover, foreground: commandHoverForeground },
 		commandSelected: { background: selected, foreground: commandSelectedForeground },

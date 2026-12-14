@@ -60,7 +60,7 @@ Registry.as<IConfigurationRegistry>(Extensions.Configuration).registerConfigurat
 				version: { type: 'integer', enum: [1] },
 				appearance: { type: 'string', enum: [...forgeAppearances] },
 				density: { type: 'string', enum: [...forgeDensities] },
-				accent: hex,
+				accent: { ...hex, description: localize('forge.theme.accent', "Overrides the accent derived from the title bar background.") },
 				background: {
 					description: localize('forge.theme.background', "Sets a solid colour or a linear gradient for the title bar."),
 					oneOf: [

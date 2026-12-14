@@ -10,6 +10,8 @@ import { COMMAND_CENTER_ACTIVEBACKGROUND, COMMAND_CENTER_ACTIVEBORDER, COMMAND_C
 
 type ForgeChrome = NonNullable<ReturnType<ForgeThemeState['getChrome']>>;
 
+export const forgeWindowChromeClass = 'forge-window-chrome';
+
 /** Only the solid fallbacks participate in the registered workbench colour API. */
 export function getForgeWorkbenchColors({ palette }: ForgeChrome): IColorMap {
 	const { titleBar, commandCenter, commandHover, statusBar } = palette;
@@ -61,6 +63,8 @@ export function getForgeWorkbenchCss({ style, density, reduceTransparency, palet
 @media (forced-colors: none) {
 	${workbench} {
 		--forge-title-image: ${palette.gradientCss ?? 'none'};
+		--forge-window-edge: ${palette.frame};
+		--forge-window-edge-image: ${palette.frameImage ?? `linear-gradient(${palette.frame}, ${palette.frame})`};
 		--forge-control-radius: ${radius};
 		--forge-control-shadow: ${shadow};
 		--forge-control-edge: ${edge};

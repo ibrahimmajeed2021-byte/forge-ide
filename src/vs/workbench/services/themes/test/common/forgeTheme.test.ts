@@ -125,6 +125,77 @@ suite('Forge theme', () => {
 		assert.notDeepStrictEqual(generateForgeSyntaxPalette(automatic, violet, Color.black), generateForgeSyntaxPalette(automatic, orange, Color.black));
 	});
 
+	test('derives a chromatic accent from gradient positions or a solid background', () => {
+		const stops = [{ color: '#00b8ff', offset: 0 }, { color: '#00b8ff', offset: 70 }, { color: '#ff0400', offset: 100 }];
+		const background = { kind: 'gradient', angle: 140, stops };
+		const gradient = forgeAccent(parseForgeTheme({ version: 1, background }));
+		const rotated = forgeAccent(parseForgeTheme({ version: 1, background: { ...background, angle: 24 } }));
+		const solid = forgeAccent(parseForgeTheme({ version: 1, background: { kind: 'solid', color: '#00b847' } }));
+		const manual = forgeAccent(parseForgeTheme({ version: 1, background, accent: '#eab308' }));
+		const monochrome = forgeAccent(parseForgeTheme({ version: 1, background: { kind: 'solid', color: '#222' } }));
+		assert.deepStrictEqual(
+			[gradient.hsla.h > 175 && gradient.hsla.h < 225, rotated.equals(gradient), solid.hsla.h > 110 && solid.hsla.h < 170, manual.toString(), monochrome.toString()],
+			[true, true, true, '#eab308', '#a37aff'],
+		);
+	});
+
+	test('regenerates automatic syntax for a new derived accent and preserves locked and independent colours', async () => {
+		const theme = (color: string, accent?: string) => ({
+			version: 1, accent, background: { kind: 'gradient', stops: [{ color, offset: 0 }, { color, offset: 100 }] },
+		});
+		const tokens = { string: { locked: true, foreground: '#ffbb22' } };
+		const service = new TestConfigurationService({
+			[ForgeSettings.InterfaceStyle]: 'glass',
+			[ForgeSettings.Theme]: theme('#1d7f90'),
+			[ForgeSettings.Syntax]: { version: 1, mode: 'automatic', tokens },
+		});
+		const state = new ForgeThemeState(service);
+		const syntax = () => state.getSyntax(ColorScheme.DARK, false, Color.black)!;
+		const foreground = (role: string) => syntax().semantic.find(rule => rule.selector.id === role)?.style.foreground?.toString();
+		const original = foreground('keyword');
+		const update = async (key: string, value: object) => {
+			await service.setUserConfiguration(key, value);
+			state.updateConfiguration({ affectsConfiguration: setting => setting === key });
+		};
+
+		await update(ForgeSettings.Theme, theme('#a04708'));
+		assert.notStrictEqual(foreground('keyword'), original);
+		assert.strictEqual(foreground('string'), '#ffbb22');
+
+		await update(ForgeSettings.Theme, theme('#1d7f90', '#d27aff'));
+		const manualRules = syntax();
+		await update(ForgeSettings.Theme, theme('#a04708', '#d27aff'));
+		assert.strictEqual(syntax(), manualRules);
+
+		await update(ForgeSettings.Syntax, { version: 1, mode: 'preset', preset: 'ember', tokens });
+		const presetRules = syntax();
+		await update(ForgeSettings.Theme, theme('#1d7f90'));
+		assert.strictEqual(syntax(), presetRules);
+	});
+
+	test('follows light and dark theme switches and restores built-in chrome and syntax independently', async () => {
+		const service = new TestConfigurationService({
+			[ForgeSettings.InterfaceStyle]: 'glass',
+			[ForgeSettings.Theme]: { version: 1 },
+			[ForgeSettings.Syntax]: { version: 1, mode: 'automatic' },
+		});
+		const state = new ForgeThemeState(service);
+		const dark = state.getChrome(ColorScheme.DARK, false)!;
+		const light = state.getChrome(ColorScheme.LIGHT, false)!;
+		assert.ok(light.palette.titleBar.background.isLighterThan(dark.palette.titleBar.background));
+		assert.strictEqual(state.getChrome(ColorScheme.HIGH_CONTRAST_DARK, false), undefined);
+		assert.deepStrictEqual(state.getChrome(ColorScheme.DARK, false), dark);
+
+		await service.setUserConfiguration(ForgeSettings.InterfaceStyle, 'off');
+		assert.ok(state.updateConfiguration({ affectsConfiguration: setting => setting === ForgeSettings.InterfaceStyle }));
+		assert.strictEqual(state.getChrome(ColorScheme.DARK, false), undefined);
+		assert.ok(state.getSyntax(ColorScheme.DARK, false, Color.black));
+
+		await service.setUserConfiguration(ForgeSettings.Syntax, { version: 1, mode: 'theme' });
+		assert.ok(state.updateConfiguration({ affectsConfiguration: setting => setting === ForgeSettings.Syntax }));
+		assert.strictEqual(state.getSyntax(ColorScheme.DARK, false, Color.black), undefined);
+	});
+
 	test('locked syntax colours keep their seed and custom entries keep font styles', () => {
 		const accent = Color.fromHex('#aa99ff');
 		const tokens = { string: { foreground: '#bcf', locked: true, italic: true, bold: false, underline: true } };

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/titlebarpart.css';
+import './media/forgeTitlebar.css';
 import { localize, localize2 } from '../../../../nls.js';
 import { MultiWindowParts, Part } from '../../part.js';
 import { ITitleService } from '../../../services/title/browser/titleService.js';
@@ -48,7 +49,7 @@ import { ResolvedKeybinding } from '../../../../base/common/keybindings.js';
 import { EditorCommandsContextActionRunner } from '../editor/editorTabsControl.js';
 import { IEditorCommandsContext, IEditorPartOptionsChangeEvent, IToolbarActions } from '../../../common/editor.js';
 import { CodeWindow, mainWindow } from '../../../../base/browser/window.js';
-import { ACCOUNTS_ACTIVITY_TILE_ACTION, GLOBAL_ACTIVITY_TITLE_ACTION, TitleBarLeadingActionsGroup } from './titlebarActions.js';
+import { ACCOUNTS_ACTIVITY_TILE_ACTION, GLOBAL_ACTIVITY_TITLE_ACTION, openForgeAppearanceActionId, TitleBarLeadingActionsGroup } from './titlebarActions.js';
 import { IView } from '../../../../base/browser/ui/grid/grid.js';
 import { createInstantHoverDelegate } from '../../../../base/browser/ui/hover/hoverDelegateFactory.js';
 import { IBaseActionViewItemOptions } from '../../../../base/browser/ui/actionbar/actionViewItems.js';
@@ -58,6 +59,8 @@ import { safeIntl } from '../../../../base/common/date.js';
 import { IsCompactTitleBarContext, TitleBarVisibleContext } from '../../../common/contextkeys.js';
 import { ServiceCollection } from '../../../../platform/instantiation/common/serviceCollection.js';
 import { WORKBENCH_MENU_MOTION_CLASS, workbenchMenuCloseAnimation } from '../../actions/menuMotion.js';
+import { forgeWindowChromeClass } from '../../../services/themes/browser/forgeWorkbenchAppearance.js';
+import { forgeToolbarOverflow } from './forgeToolbar.js';
 
 export interface ITitleVariable {
 	readonly name: string;
@@ -299,6 +302,7 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 
 	private readonly isAuxiliary: boolean;
 	private isCompact = false;
+	private forgeToolbarEnabled = false;
 
 	private readonly isCompactContextKey: IContextKey<boolean>;
 
@@ -513,12 +517,21 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 	protected override createContentArea(parent: HTMLElement): HTMLElement {
 		this.element = parent;
 		this.rootContainer = append(parent, $('.titlebar-container'));
+		this.forgeToolbarEnabled = this.shouldUseForgeToolbar();
 		// Measure in the render phase so DOM reads do not force layout during startup.
 		this.titleBarToolBarOverflowScheduler = this._register(new AnimationFrameScheduler(this.rootContainer, () => this.updateTitleBarToolBarOverflow()));
 
 		this.leftContent = append(this.rootContainer, $('.titlebar-left'));
 		this.centerContent = append(this.rootContainer, $('.titlebar-center'));
 		this.rightContent = append(this.rootContainer, $('.titlebar-right'));
+
+		if (isMacintosh && isNative && !this.isAuxiliary && !this.environmentService.isSessionsWindow) {
+			this.rootContainer.classList.add('forge-titlebar-layout');
+			this.rootContainer.classList.toggle('forge-native-caption', hasNativeTitlebar(this.configurationService, this.titleBarStyle));
+			const brand = append(this.leftContent, $('.forge-titlebar-brand'));
+			append(brand, $('span.forge-titlebar-mark', { 'aria-hidden': 'true' }));
+			append(brand, $('span.forge-titlebar-wordmark', undefined, localize('forge.titleBar.brand', "Forge")));
+		}
 
 		// App Icon (Windows, Linux)
 		if ((isWindows || isLinux) && !hasNativeTitlebar(this.configurationService, this.titleBarStyle)) {
@@ -671,7 +684,7 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 
 		// Menu Title
 		else {
-			const commandCenter = this.instantiationService.createInstance(CommandCenterControl, this.windowTitle, this.hoverDelegate);
+			const commandCenter = this.instantiationService.createInstance(CommandCenterControl, this.windowTitle, this.hoverDelegate, this.forgeToolbarEnabled);
 			reset(this.title, commandCenter.element);
 			this.titleDisposables.add(commandCenter);
 		}
@@ -732,7 +745,9 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 			orientation: ActionsOrientation.HORIZONTAL,
 			ariaLabel: localize('ariaLabelTitleActions', "Title actions"),
 			getKeyBinding: action => this.getKeybinding(action),
-			overflowBehavior: { maxItems: 12, exempted: [ACCOUNTS_ACTIVITY_ID, GLOBAL_ACTIVITY_ID, ...EDITOR_CORE_NAVIGATION_COMMANDS] },
+			overflowBehavior: { maxItems: 12, exempted: [openForgeAppearanceActionId, ACCOUNTS_ACTIVITY_ID, GLOBAL_ACTIVITY_ID, ...EDITOR_CORE_NAVIGATION_COMMANDS] },
+			responsiveBehavior: this.forgeToolbarEnabled ? forgeToolbarOverflow(this.actionToolBarElement,
+				action => action.id === openForgeAppearanceActionId || action.id === ACCOUNTS_ACTIVITY_ID || action.id === GLOBAL_ACTIVITY_ID) : undefined,
 			anchorAlignmentProvider: () => AnchorAlignment.RIGHT,
 			dropdownMenuClassName: WORKBENCH_MENU_MOTION_CLASS,
 			dropdownMenuCloseAnimation: workbenchMenuCloseAnimation,
@@ -805,7 +820,13 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 			}
 
 			// --- Activity Actions (always at the end)
-			if (this.activityActionsEnabled) {
+			const activityActionsEnabled = this.activityActionsEnabled;
+			if (this.forgeToolbarEnabled) {
+				// Accounts and Manage have dedicated view items. Keep their space in
+				// the visible lane so they keep their menus when layout actions overflow.
+				this.rootContainer.classList.toggle('forge-toolbar-with-activity', activityActionsEnabled);
+			}
+			if (activityActionsEnabled) {
 				if (isAccountsActionVisible(this.storageService)) {
 					actions.primary.push(ACCOUNTS_ACTIVITY_TILE_ACTION);
 				}
@@ -814,6 +835,9 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 			}
 
 			this.actionToolBar.setActions(prepareActions(actions.primary), prepareActions(actions.secondary));
+			if (this.forgeToolbarEnabled) {
+				this.titleBarToolBarOverflowScheduler.schedule();
+			}
 		};
 
 		// Create/Update the menus which should be in the title tool bar
@@ -875,6 +899,7 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 
 		// Part container
 		if (this.element) {
+			this.updateForgeToolbar();
 			const isWindowActive = this.activeWindowId === undefined ? this.targetWindow.document.hasFocus() : this.activeWindowId === this.targetWindow.vscodeWindowId;
 			const isInactive = !this.hostService.hasFocus || !isWindowActive;
 			if (isInactive) {
@@ -911,6 +936,25 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 			const titleBorder = !this.isAuxiliary && this.configurationService.getValue<boolean>(LayoutSettings.MODERN_UI) === true ? undefined : this.getColor(TITLE_BAR_BORDER);
 			this.element.style.borderBottom = titleBorder ? `1px solid ${titleBorder}` : '';
 		}
+	}
+
+	private shouldUseForgeToolbar(): boolean {
+		return isMacintosh && isNative && !this.isAuxiliary && !this.environmentService.isSessionsWindow
+			&& this.layoutService.getContainer(this.targetWindow).classList.contains(forgeWindowChromeClass);
+	}
+
+	private updateForgeToolbar(): void {
+		const enabled = this.shouldUseForgeToolbar();
+		if (this.forgeToolbarEnabled === enabled) {
+			return;
+		}
+		this.forgeToolbarEnabled = enabled;
+		this.createTitle();
+		if (this.actionToolBarElement) {
+			this.createActionToolBar();
+			this.createActionToolBarMenus({ editorActions: true });
+		}
+		this.titleBarToolBarOverflowScheduler.schedule();
 	}
 
 	protected onContextMenu(e: MouseEvent, menuId: MenuId): void {
@@ -991,12 +1035,25 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 		this.centerAdjacentToolBarElement?.classList.remove('overflowing');
 		this.updateToolBarElement?.classList.remove('overflowing');
 
-		if (this.rootContainer.scrollWidth <= this.rootContainer.clientWidth) {
+		const fits = () => {
+			if (!this.forgeToolbarEnabled) {
+				return this.rootContainer.scrollWidth <= this.rootContainer.clientWidth;
+			}
+			// A flex row aligned to the trailing edge can overflow its start
+			// without expanding scrollWidth. Protect the available action lane.
+			const lane = this.rightContent.getBoundingClientRect();
+			return [centerAdjacentToolBarElement, updateToolBarElement, this.actionToolBarElement].every(element => {
+				const bounds = element?.getBoundingClientRect();
+				return !bounds?.width || (bounds.left >= lane.left - 1 && bounds.right <= lane.right + 1);
+			});
+		};
+
+		if (fits()) {
 			return;
 		}
 
 		centerAdjacentToolBarElement?.classList.add('overflowing');
-		if (this.rootContainer.scrollWidth > this.rootContainer.clientWidth) {
+		if (!fits()) {
 			updateToolBarElement?.classList.add('overflowing');
 		}
 	}
