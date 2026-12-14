@@ -6,13 +6,15 @@ Forge IDE aims to be an accessibility-first editor that is dependable enough for
 
 **v0.1.5 Branding & Identity** was merged into `forge-main` at `8d615540e3e57366c75596fe9e1dc9ca24bfc58e`. The upstream API version remains 1.149.1 for extension compatibility. See the [branding report](V0.1.5.md).
 
-**v0.1.6 Application Data Isolation** is the current Foundation milestone on `feature/forge-data-isolation-v0.1.6`. Development, packaged and disposable desktop profiles have separate defaults. See the [storage layout and launch guide](DEVELOPMENT.md#desktop-profile-storage) and [implementation report](V0.1.6.md). Extension service compatibility, production packaging, and daily-driver readiness remain release work.
+**v0.1.6 Application Data Isolation** was merged into `forge-main` at `4c9b2c02cc08a7ae2ff7e8a582e019db9c47abda`. Development, packaged and disposable desktop profiles have independent defaults. See the [storage layout](DEVELOPMENT.md#desktop-profile-storage) and [isolation report](V0.1.6.md).
+
+**v0.1.7 Standalone macOS Application** is the final Foundation milestone on `feature/forge-macos-packaging-v0.1.7`. It produces a self-contained, locally signed Forge IDE app for Apple Silicon with the Code - OSS 1.149.1 extension API. Developer ID distribution, notarisation, extension service compatibility and daily-driver readiness remain future work. See the [build and installation guide](DEVELOPMENT.md#standalone-apple-silicon-app) and [packaging report](V0.1.7.md).
 
 ## Milestones
 
 | Version | Milestone | Scope |
 | --- | --- | --- |
-| v0.1 | Foundation | Establish an upstream-compatible Code - OSS fork, Apple Silicon development workflow, Forge identity, and isolated application data. |
+| v0.1 | Foundation | Establish an upstream-compatible Code - OSS fork, Apple Silicon development workflow, Forge identity, isolated application data and a standalone macOS application. |
 | v0.2 | Compatibility | Validate Git, GitHub, Open VSX, language tooling, Copilot, and Codex through supported extension and authentication paths. |
 | v0.3 | Performance baseline | Record repeatable startup, memory, CPU, GPU, battery, and thermal measurements on the reference hardware. |
 | v0.4 | Modern macOS interface | Refine the interface for macOS while preserving familiar editor workflows and keyboard access. |

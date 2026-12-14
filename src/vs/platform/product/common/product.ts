@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { env } from '../../../base/common/process.js';
+import { isMacintosh } from '../../../base/common/platform.js';
 import { IProductConfiguration } from '../../../base/common/product.js';
 import { ISandboxConfiguration } from '../../../base/parts/sandbox/common/sandboxTypes.js';
 
@@ -48,6 +49,12 @@ else if (globalThis._VSCODE_PRODUCT_JSON && globalThis._VSCODE_PACKAGE_JSON) {
 			dataFolderName: `${product.dataFolderName}-dev`,
 			serverDataFolderName: product.serverDataFolderName ? `${product.serverDataFolderName}-dev` : undefined
 		});
+		if (isMacintosh) {
+			Object.assign(product, {
+				darwinBundleIdentifier: product.darwinDevBundleIdentifier ?? product.darwinBundleIdentifier,
+				urlProtocol: product.darwinDevUrlProtocol ?? product.urlProtocol
+			});
+		}
 	}
 
 	// Version is added during built time, but we still

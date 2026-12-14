@@ -260,10 +260,14 @@ export const config = {
 	productVersionString: versionedResourcesFolder,
 };
 
-function getElectron(arch: string): () => NodeJS.ReadWriteStream {
+function getElectron(arch: string, destination: string): () => NodeJS.ReadWriteStream {
 	return () => {
 		const electronOpts = {
 			...config,
+			darwinBundleIdentifier: product.darwinDevBundleIdentifier ?? config.darwinBundleIdentifier,
+			darwinBundleURLTypes: product.darwinDevUrlProtocol
+				? [{ role: 'Viewer', name: `${product.nameLong} Dev`, urlSchemes: [product.darwinDevUrlProtocol] }]
+				: config.darwinBundleURLTypes,
 			platform: process.platform,
 			arch: arch === 'armhf' ? 'arm' : arch,
 			ffmpegChromium: false,
@@ -274,18 +278,24 @@ function getElectron(arch: string): () => NodeJS.ReadWriteStream {
 			.pipe(jsonEditor({ name: product.nameShort }))
 			.pipe(electron(electronOpts))
 			.pipe(filter(['**', '!**/app/package.json']))
-			.pipe(vfs.dest('.build/electron'));
+			.pipe(vfs.dest(destination));
 	};
 }
 
-async function main(arch: string = process.arch): Promise<void> {
-	const electronPath = path.join(root, '.build', 'electron');
-	await util.rimraf(electronPath)();
-	await util.streamToPromise(getElectron(arch)());
+async function main(arch: string = process.arch, destination?: string): Promise<void> {
+	const electronPath = destination ? path.resolve(destination) : path.join(root, '.build', 'electron');
+	if (destination) {
+		if ((await fs.promises.readdir(electronPath)).length !== 0) {
+			throw new Error(`The Electron destination must be empty: ${electronPath}`);
+		}
+	} else {
+		await util.rimraf(electronPath)();
+	}
+	await util.streamToPromise(getElectron(arch, electronPath)());
 }
 
 if (import.meta.main) {
-	main(process.argv[2]).catch(err => {
+	main(process.argv[2], process.argv[3]).catch(err => {
 		console.error(err);
 		process.exit(1);
 	});

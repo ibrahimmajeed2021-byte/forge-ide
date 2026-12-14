@@ -133,8 +133,7 @@ function getFoundryLocalExcludeFilter(): string[] {
 	];
 }
 
-function packageTask(platform: string, arch: string, sourceFolderName: string, destinationFolderName: string, _opts?: { stats?: boolean }) {
-	const destination = path.join(path.dirname(root), destinationFolderName);
+function packageTask(platform: string, arch: string, sourceFolderName: string, destination: string, _opts?: { stats?: boolean }) {
 	platform = platform || process.platform;
 
 	const task = () => {
@@ -554,9 +553,7 @@ function patchWin32DependenciesTask(destinationFolderName: string) {
 	};
 }
 
-function prepareCopilotRipgrepShimTask(platform: string, arch: string, destinationFolderName: string) {
-	const outputDir = path.join(path.dirname(root), destinationFolderName);
-
+function prepareCopilotRipgrepShimTask(platform: string, arch: string, outputDir: string) {
 	return async () => {
 		// On Windows with win32VersionedUpdate, app resources live under a
 		// commit-hash prefix: {output}/{commitHash}/resources/app/
@@ -571,9 +568,7 @@ function prepareCopilotRipgrepShimTask(platform: string, arch: string, destinati
 	};
 }
 
-function generateNodeCompileCacheTask(platform: string, destinationFolderName: string) {
-	const outputDirectory = path.join(path.dirname(root), destinationFolderName);
-
+function generateNodeCompileCacheTask(platform: string, outputDirectory: string) {
 	return () => generateNodeCompileCache(
 		platform,
 		outputDirectory,
@@ -602,19 +597,28 @@ BUILD_TARGETS.forEach(buildTarget => {
 	const [vscode, vscodeMin] = ['', 'min'].map(minified => {
 		const sourceFolderName = `out-vscode${dashed(minified)}`;
 		const destinationFolderName = `VSCode${dashed(platform)}${dashed(arch)}`;
+		const forgePackageDirectory = platform === 'darwin' && arch === 'arm64' ? process.env['FORGE_MACOS_PACKAGE_DIR'] : undefined;
+		const destination = forgePackageDirectory ? path.resolve(forgePackageDirectory) : path.join(buildRoot, destinationFolderName);
+		const prepareDestination = forgePackageDirectory
+			? task.define('verify-empty-forge-package-destination', async () => {
+				if ((await fs.promises.readdir(destination)).length !== 0) {
+					throw new Error(`The Forge package destination must be empty: ${destination}`);
+				}
+			})
+			: util.rimraf(destination);
 
 		const packageTasks: task.Task[] = [
 			compileNativeExtensionsBuildTask,
-			util.rimraf(path.join(buildRoot, destinationFolderName)),
-			packageTask(platform, arch, sourceFolderName, destinationFolderName, opts),
-			prepareCopilotRipgrepShimTask(platform, arch, destinationFolderName)
+			prepareDestination,
+			packageTask(platform, arch, sourceFolderName, destination, opts),
+			prepareCopilotRipgrepShimTask(platform, arch, destination)
 		];
 
 		if (platform === 'win32') {
 			packageTasks.push(patchWin32DependenciesTask(destinationFolderName));
 		}
 		if (shouldGenerateNodeCompileCache(platform, arch, product)) {
-			packageTasks.push(generateNodeCompileCacheTask(platform, destinationFolderName));
+			packageTasks.push(generateNodeCompileCacheTask(platform, destination));
 		}
 
 		const vscodeTaskCI = task.define(`vscode${dashed(platform)}${dashed(arch)}${dashed(minified)}-ci`, task.series(...packageTasks));

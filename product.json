@@ -1,7 +1,7 @@
 {
 	"nameShort": "Forge IDE",
 	"nameLong": "Forge IDE",
-	"forgeVersion": "0.1.6",
+	"forgeVersion": "0.1.7",
 	"applicationName": "forge",
 	"dataFolderName": ".forge-ide",
 	"devUserDataFolderName": "Forge IDE Dev",
@@ -29,6 +29,8 @@
 	"win32TunnelServiceMutex": "forgeide-tunnelservice",
 	"win32TunnelMutex": "forgeide-tunnel",
 	"darwinBundleIdentifier": "io.github.ibrahimmajeed2021-byte.forge-ide",
+	"darwinDevBundleIdentifier": "io.github.ibrahimmajeed2021-byte.forge-ide-dev",
+	"darwinDevUrlProtocol": "forge-dev",
 	"darwinCliName": "forge",
 	"darwinProfileUUID": "D203586C-6028-41DA-BD08-1A272F27B76F",
 	"darwinProfilePayloadUUID": "EBEF4726-5A9F-435A-A52A-7B64854A472F",
