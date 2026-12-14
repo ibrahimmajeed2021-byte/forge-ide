@@ -51,6 +51,11 @@ interface IColorOrDefaultMap {
 	[id: string]: Color | typeof DEFAULT_COLOR_CONFIG_VALUE;
 }
 
+export interface ITransientTokenRules {
+	readonly textMate: ITextMateThemingRule[];
+	readonly semantic: SemanticTokenRule[];
+}
+
 export class ColorThemeData implements IWorkbenchColorTheme {
 
 	static readonly STORAGE_KEY = 'colorThemeData';
@@ -76,9 +81,11 @@ export class ColorThemeData implements IWorkbenchColorTheme {
 
 	private semanticTokenRules: SemanticTokenRule[] = [];
 	private customSemanticTokenRules: SemanticTokenRule[] = [];
+	private transientTokenRules: ITransientTokenRules | undefined;
 
 	private themeTokenScopeMatchers: Matcher<ProbeScope>[] | undefined;
 	private customTokenScopeMatchers: Matcher<ProbeScope>[] | undefined;
+	private transientTokenScopeMatchers: Matcher<ProbeScope>[] | undefined;
 
 	private textMateThemingRules: ITextMateThemingRule[] | undefined = undefined; // created on demand
 	private tokenColorIndex: TokenColorIndex | undefined = undefined; // created on demand
@@ -98,7 +105,7 @@ export class ColorThemeData implements IWorkbenchColorTheme {
 		if (this.customSemanticHighlightingDeprecated !== undefined) {
 			return this.customSemanticHighlightingDeprecated;
 		}
-		return !!this.themeSemanticHighlighting;
+		return !!this.transientTokenRules?.semantic.length || !!this.themeSemanticHighlighting;
 	}
 
 	get tokenColors(): ITextMateThemingRule[] {
@@ -137,6 +144,7 @@ export class ColorThemeData implements IWorkbenchColorTheme {
 			}
 
 			this.themeTokenColors.forEach(addRule);
+			this.transientTokenRules?.textMate.forEach(addRule);
 			// Add the custom colors after the theme colors
 			// so that they will override them
 			this.customTokenColors.forEach(addRule);
@@ -218,6 +226,7 @@ export class ColorThemeData implements IWorkbenchColorTheme {
 		}
 
 		this.semanticTokenRules.forEach(_processSemanticTokenRule);
+		this.transientTokenRules?.semantic.forEach(_processSemanticTokenRule);
 		this.customSemanticTokenRules.forEach(_processSemanticTokenRule);
 
 		let hasUndefinedStyleProperty = false;
@@ -286,6 +295,7 @@ export class ColorThemeData implements IWorkbenchColorTheme {
 				}
 			});
 			this.customSemanticTokenRules.forEach(r => index.add(r.style.foreground));
+			this.transientTokenRules?.semantic.forEach(r => index.add(r.style.foreground));
 
 			this.tokenColorIndex = index;
 		}
@@ -327,7 +337,7 @@ export class ColorThemeData implements IWorkbenchColorTheme {
 	}
 
 	public getTokenStylingRuleScope(rule: SemanticTokenRule): 'setting' | 'theme' | undefined {
-		if (this.customSemanticTokenRules.indexOf(rule) !== -1) {
+		if (this.customSemanticTokenRules.includes(rule) || this.transientTokenRules?.semantic.includes(rule)) {
 			return 'setting';
 		}
 		if (this.semanticTokenRules.indexOf(rule) !== -1) {
@@ -348,6 +358,9 @@ export class ColorThemeData implements IWorkbenchColorTheme {
 		}
 		if (!this.customTokenScopeMatchers) {
 			this.customTokenScopeMatchers = this.customTokenColors.map(getScopeMatcher);
+		}
+		if (!this.transientTokenScopeMatchers && this.transientTokenRules) {
+			this.transientTokenScopeMatchers = this.transientTokenRules.textMate.map(getScopeMatcher);
 		}
 
 		for (const scope of scopes) {
@@ -378,6 +391,9 @@ export class ColorThemeData implements IWorkbenchColorTheme {
 				}
 			}
 			findTokenStyleForScopeInScopes(this.themeTokenScopeMatchers, this.themeTokenColors);
+			if (this.transientTokenScopeMatchers && this.transientTokenRules) {
+				findTokenStyleForScopeInScopes(this.transientTokenScopeMatchers, this.transientTokenRules.textMate);
+			}
 			findTokenStyleForScopeInScopes(this.customTokenScopeMatchers, this.customTokenColors);
 			if (foreground !== undefined || fontStyle !== undefined) {
 				if (definitions) {
@@ -416,18 +432,28 @@ export class ColorThemeData implements IWorkbenchColorTheme {
 
 	/** Replaces runtime-only colors; these are deliberately excluded from theme storage. */
 	public setTransientColors(colors: IColorMap | undefined): void {
-		if (this.transientColorMap || colors) {
+		if (this.transientColorMap !== colors) {
 			this.transientColorMap = colors;
 			this.clearCaches();
 		}
 	}
 
+	/** Replaces runtime-only syntax rules without changing stored extension or user rules. */
+	public setTransientTokenRules(rules: ITransientTokenRules | undefined): void {
+		if (this.transientTokenRules !== rules) {
+			this.transientTokenRules = rules;
+			this.clearCaches();
+		}
+	}
+
 	public getBaseTheme(): ColorThemeData {
-		if (!this.transientColorMap) {
+		if (!this.transientColorMap && !this.transientTokenRules) {
 			return this;
 		}
 		const theme = Object.assign(new ColorThemeData(this.id, this.label, this.settingsId), this);
-		theme.setTransientColors(undefined);
+		theme.transientColorMap = undefined;
+		theme.transientTokenRules = undefined;
+		theme.clearCaches();
 		return theme;
 	}
 
@@ -625,6 +651,7 @@ export class ColorThemeData implements IWorkbenchColorTheme {
 		this.textMateThemingRules = undefined;
 		this.themeTokenScopeMatchers = undefined;
 		this.customTokenScopeMatchers = undefined;
+		this.transientTokenScopeMatchers = undefined;
 	}
 
 	toStorage(storageService: IStorageService) {

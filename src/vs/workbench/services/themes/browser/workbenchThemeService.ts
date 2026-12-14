@@ -39,7 +39,7 @@ import { IHostColorSchemeService } from '../common/hostColorSchemeService.js';
 import { RunOnceScheduler, Sequencer } from '../../../../base/common/async.js';
 import { IUserDataInitializationService } from '../../userData/browser/userDataInit.js';
 import { getIconsStyleSheet } from '../../../../platform/theme/browser/iconsStyleSheet.js';
-import { getColorRegistry } from '../../../../platform/theme/common/colorRegistry.js';
+import { editorBackground, getColorRegistry } from '../../../../platform/theme/common/colorRegistry.js';
 import { ILanguageService } from '../../../../editor/common/languages/language.js';
 import { mainWindow } from '../../../../base/browser/window.js';
 import { generateColorThemeCSS } from './colorThemeCss.js';
@@ -47,6 +47,8 @@ import { INotificationService, Severity } from '../../../../platform/notificatio
 import { IHostService } from '../../host/browser/host.js';
 import { toAction } from '../../../../base/common/actions.js';
 import { ISizeService } from '../../../../platform/theme/common/sizeService.js';
+import { ForgeThemeState } from '../common/forge/forgeThemeState.js';
+import { getForgeWorkbenchColors, getForgeWorkbenchCss } from './forgeWorkbenchAppearance.js';
 import './workbenchSizeService.js';
 
 // implementation
@@ -90,6 +92,8 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
 	private colorThemingParticipantChangeListener: IDisposable | undefined;
 	private readonly colorThemeSequencer: Sequencer;
 	private readonly colorThemeOverlays = new Set<{ getColors: (theme: IWorkbenchColorTheme) => IColorMap }>();
+	private readonly forgeTheme: ForgeThemeState | undefined;
+	private forgeChrome: { settings: NonNullable<ReturnType<ForgeThemeState['getChrome']>>; colors: IColorMap; css: string } | undefined;
 
 	private readonly fileIconThemeRegistry: ThemeRegistry<FileIconThemeData>;
 	private currentFileIconTheme: FileIconThemeData;
@@ -124,6 +128,7 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
 		super();
 		this.container = layoutService.mainContainer;
 		this.settings = new ThemeConfiguration(configurationService, hostColorService);
+		this.forgeTheme = environmentService.isSessionsWindow ? undefined : new ForgeThemeState(configurationService);
 
 		this.colorThemeRegistry = this._register(new ThemeRegistry(colorThemesExtPoint, ColorThemeData.fromExtensionTheme));
 		this.colorThemeWatcher = this._register(new ThemeFileWatcher(fileService, environmentService, this.reloadCurrentColorTheme.bind(this)));
@@ -361,7 +366,7 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
 				this.restoreProductIconTheme();
 			}
 			if (this.currentColorTheme) {
-				let hasColorChanges = false;
+				let hasColorChanges = this.forgeTheme?.updateConfiguration(e) ?? false;
 				if (e.affectsConfiguration(ThemeSettings.COLOR_CUSTOMIZATIONS)) {
 					this.currentColorTheme.setCustomColors(this.settings.colorCustomizations);
 					hasColorChanges = true;
@@ -458,7 +463,11 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
 		let previous = { dark: this.hostColorService.dark, highContrast: this.hostColorService.highContrast };
 		this._register(this.hostColorService.onDidChangeColorScheme(() => {
 			const restoreColorTheme = this.settings.isPreferredColorSchemeChange(previous);
+			const highContrastChanged = previous.highContrast !== this.hostColorService.highContrast;
 			previous = { dark: this.hostColorService.dark, highContrast: this.hostColorService.highContrast };
+			if (highContrastChanged && this.forgeTheme?.enabled) {
+				this.refreshColorThemeOverlays();
+			}
 			if (restoreColorTheme) {
 				this.restoreColorTheme();
 			}
@@ -516,16 +525,29 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
 	}
 
 	private applyColorThemeOverlays(theme: ColorThemeData): void {
+		let colors: IColorMap | undefined;
+		const baseTheme = this.colorThemeOverlays.size || this.forgeTheme?.enabled ? theme.getBaseTheme() : theme;
 		if (this.colorThemeOverlays.size) {
-			const baseTheme = theme.getBaseTheme();
-			const colors: IColorMap = {};
+			colors = {};
 			for (const overlay of this.colorThemeOverlays) {
 				Object.assign(colors, overlay.getColors(baseTheme));
 			}
-			theme.setTransientColors(colors);
-		} else {
-			theme.setTransientColors(undefined);
 		}
+		const highContrast = this.hostColorService.highContrast;
+		const chrome = this.forgeTheme?.getChrome(theme.type, highContrast);
+		if (!chrome) {
+			this.forgeChrome = undefined;
+		} else {
+			const previous = this.forgeChrome?.settings;
+			if (previous?.palette !== chrome.palette || previous.style !== chrome.style || previous.density !== chrome.density || previous.reduceTransparency !== chrome.reduceTransparency) {
+				const colors = this.forgeChrome?.settings.palette === chrome.palette ? this.forgeChrome.colors : getForgeWorkbenchColors(chrome);
+				this.forgeChrome = { settings: chrome, colors, css: getForgeWorkbenchCss(chrome) };
+			}
+		}
+		const background = this.forgeTheme?.enabled ? colors?.[editorBackground] ?? baseTheme.getColor(editorBackground) : undefined;
+		theme.setTransientTokenRules(background && this.forgeTheme?.getSyntax(theme.type, highContrast, background));
+		const forgeColors = this.forgeChrome?.colors;
+		theme.setTransientColors(colors && forgeColors ? { ...colors, ...forgeColors } : forgeColors ?? colors);
 	}
 
 	public setColorTheme(themeIdOrTheme: string | undefined | IWorkbenchColorTheme, settingsTarget: ThemeSettingTarget): Promise<IWorkbenchColorTheme | null> {
@@ -603,7 +625,7 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
 			this.environmentService,
 			this.sizeService,
 		);
-		_applyRules(css.code, colorThemeRulesClassName);
+		_applyRules(css.code + (this.forgeChrome?.css ?? ''), colorThemeRulesClassName);
 	}
 
 	private applyTheme(newTheme: ColorThemeData, settingsTarget: ThemeSettingTarget, silent = false): Promise<IWorkbenchColorTheme | null> {
@@ -924,7 +946,7 @@ function _applyRules(styleSheetContent: string, rulesClassName: string) {
 		const elStyle = createStyleSheet();
 		elStyle.className = rulesClassName;
 		elStyle.textContent = styleSheetContent;
-	} else {
+	} else if (themeStyles[0].textContent !== styleSheetContent) {
 		(<HTMLStyleElement>themeStyles[0]).textContent = styleSheetContent;
 	}
 }
