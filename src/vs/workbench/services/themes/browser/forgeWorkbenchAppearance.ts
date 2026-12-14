@@ -52,6 +52,9 @@ export function getForgeWorkbenchColors({ palette }: ForgeChrome): IColorMap {
 export function getForgeWorkspaceColors({ palette }: ForgeChrome, theme: ColorThemeData): IColorMap {
 	const { background, header, foreground, border, blackContent } = palette.workspace;
 	const colors: IColorMap = {
+        [workbenchColors.MODERN_TAB_ACTIVE_BACKGROUND]: palette.commandSelected.background,
+        [workbenchColors.MODERN_TAB_ACTIVE_FOREGROUND]: palette.commandSelected.foreground,
+
 		[workbenchColors.SIDE_BAR_BACKGROUND]: background,
 		[workbenchColors.SIDE_BAR_FOREGROUND]: foreground,
 		[workbenchColors.SIDE_BAR_BORDER]: border,
@@ -146,6 +149,91 @@ export function getForgeWorkbenchCss({ style, density, reduceTransparency, palet
 		outline-offset: calc(-1 * var(--vscode-strokeThickness));
 	}
 	${command}:is(:hover, :active, .multiple.active):has(:focus-visible) { outline-color: currentColor; }
+
+    /* Forge workspace refinement v0.4.4 */
+
+    ${workbench}.modern-ui-tabs:not(.modern-ui-connected-editor-tabs) {
+        --modern-ui-editor-tab-active-background: var(--forge-control-selected);
+        --modern-ui-editor-tab-active-foreground: var(--forge-control-selected-ink);
+        --modern-ui-editor-tab-unfocused-active-background: var(--forge-control-selected);
+        --modern-ui-editor-tab-unfocused-active-foreground: var(--forge-control-selected-ink);
+        --modern-ui-editor-tab-active-hover-background: var(--forge-control-selected);
+    }
+
+    ${workbench}.modern-ui-tabs:not(.modern-ui-connected-editor-tabs)
+    .part.editor .tabs-container > .tab > .tab-fill {
+        border-radius: var(--forge-control-radius);
+    }
+
+    ${workbench}.modern-ui-tabs:not(.modern-ui-connected-editor-tabs)
+    .part.editor .tabs-container > .tab.active > .tab-fill {
+        border-color: var(--forge-window-edge);
+    }
+
+    ${workbench} .part.editor .tabs-container > .tab.active .tab-label {
+        font-weight: var(--vscode-fontWeight-semiBold);
+    }
+
+    ${workbench} .part.editor .breadcrumbs-control .monaco-breadcrumb-item {
+        border-radius: var(--forge-control-radius);
+    }
+
+    ${workbench} .part.editor .breadcrumbs-control .monaco-breadcrumb-item:hover {
+        background-color: var(--vscode-toolbar-hoverBackground);
+    }
+
+    ${workbench} .part.panel > .title
+    > .composite-bar-container .action-item.checked > .action-label {
+        background-color: var(--forge-control-selected);
+        border-radius: var(--forge-control-radius);
+        color: var(--forge-control-selected-ink);
+    }
+
+    ${workbench} .part:is(.editor, .panel, .sidebar)
+    :is(.editor-actions, .title-actions, .global-actions) .action-label {
+        border-radius: var(--forge-control-radius);
+    }
+
+    ${workbench} .part:is(.panel, .sidebar) .monaco-inputbox {
+        border-radius: var(--forge-control-radius);
+    }
+
+    ${workbench} .part.statusbar > .items-container
+    > .statusbar-item:not(.compact-left, .compact-right)
+    > .statusbar-item-label {
+        border-radius: var(--forge-control-radius);
+    }
+
+    ${workbench} .part.statusbar > .items-container
+    > .statusbar-item > a.statusbar-item-label:focus-visible {
+        outline: 1px solid currentColor;
+        outline-offset: -2px;
+    }
+
+
+    /* Forge control refinement */
+
+    ${workbench} .part.panel > .title
+    .action-item > .active-item-indicator {
+        border-radius: var(--forge-control-radius);
+    }
+
+    ${workbench} .part:is(.sidebar, .panel)
+    .monaco-button {
+        border-radius: var(--forge-control-radius);
+    }
+
+    ${workbench} .part:is(.sidebar, .panel)
+    .monaco-select-box {
+        border-radius: var(--forge-control-radius);
+    }
+
+    ${workbench} .part:is(.sidebar, .panel)
+    .monaco-button:focus-visible {
+        outline: 1px solid var(--forge-control-focus);
+        outline-offset: -2px;
+    }
+
 	${style === 'glass' ? `
 	${workbench} .part:is(.sidebar, .auxiliarybar, .panel) {
 		box-shadow: inset 0 0 0 var(--vscode-strokeThickness) ${palette.workspace.border};
