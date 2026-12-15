@@ -744,8 +744,12 @@ export abstract class AbstractPaneCompositePart extends CompositePart<PaneCompos
 			const borderWidth = this.partId === Parts.PANEL_PART ? 0 : 1;
 			let availableWidth = this.contentDimension.width - padding - borderWidth;
 			availableWidth = Math.max(AbstractPaneCompositePart.MIN_COMPOSITE_BAR_WIDTH, availableWidth - this.getToolbarWidth());
-			this.paneCompositeBar.value.layout(availableWidth, this.dimension.height);
+			this.paneCompositeBar.value.layout(availableWidth, this.getCompositeBarAvailableHeight(this.contentDimension.height));
 		}
+	}
+
+	protected getCompositeBarAvailableHeight(height: number): number {
+		return height;
 	}
 
 	private layoutEmptyMessage(): void {

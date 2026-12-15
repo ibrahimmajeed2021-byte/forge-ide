@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/editortitlecontrol.css';
+import './media/forgeDocuments.css';
 import { Dimension, clearNode } from '../../../../base/browser/dom.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { IThemeService, Themable } from '../../../../platform/theme/common/themeService.js';
@@ -53,7 +54,7 @@ export class EditorTitleControl extends Themable {
 		private readonly useModernUITabs: boolean,
 		private readonly showHeaderFor: IEditorGroupViewOptions['showHeaderFor'],
 		@IInstantiationService private instantiationService: IInstantiationService,
-		@IThemeService themeService: IThemeService
+		@IThemeService themeService: IThemeService,
 	) {
 		super(themeService);
 
@@ -192,8 +193,6 @@ export class EditorTitleControl extends Themable {
 	}
 
 	layout(dimensions: IEditorTitleControlDimensions, headerWidth = dimensions.container.width, headerLeft = 0): Dimension {
-
-		// Layout tabs control
 		this.editorTabsControl.layout(dimensions);
 
 		this.headerControl.layout(headerWidth, headerLeft);

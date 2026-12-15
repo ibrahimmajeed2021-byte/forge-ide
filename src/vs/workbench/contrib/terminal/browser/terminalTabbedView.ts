@@ -8,6 +8,8 @@ import { Disposable, dispose, IDisposable } from '../../../../base/common/lifecy
 import { Event } from '../../../../base/common/event.js';
 import { isLinux } from '../../../../base/common/platform.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
+import { ICommandService } from '../../../../platform/commands/common/commands.js';
+import { IThemeService } from '../../../../platform/theme/common/themeService.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { ITerminalChatService, ITerminalConfigurationService, ITerminalGroupService, ITerminalInstance, ITerminalService, TerminalConnectionState, TerminalDataTransfers } from './terminal.js';
 import { TerminalTabsListSizes, TerminalTabList } from './terminalTabsList.js';
@@ -29,6 +31,12 @@ import { containsDragType } from '../../../../platform/dnd/browser/dnd.js';
 import { getTerminalResourcesFromDragEvent, parseTerminalUri } from './terminalUri.js';
 import type { IProcessDetails } from '../../../../platform/terminal/common/terminalProcess.js';
 import { TerminalContribContextKeyStrings } from '../terminalContribExports.js';
+import { TERMINAL_VIEW_ID, TerminalCommandId } from '../common/terminal.js';
+import { forgeWindowChromeClass } from '../../../common/forgeAppearance.js';
+import { IViewDescriptorService, ViewContainerLocation } from '../../../common/views.js';
+import { IWorkbenchLayoutService } from '../../../services/layout/browser/layoutService.js';
+import './media/forgeConsole.css';
+import { createForgeDockIcon } from '../../../browser/parts/forgeStudioDock.js';
 
 const $ = dom.$;
 
@@ -74,6 +82,8 @@ export class TerminalTabbedView extends Disposable {
 
 	private _panelOrientation: Orientation | undefined;
 	private _emptyAreaDropTargetCount = 0;
+	private _forgeNavigator = false;
+	private readonly _navigatorHeader: HTMLElement;
 
 	constructor(
 		parentElement: HTMLElement,
@@ -88,10 +98,28 @@ export class TerminalTabbedView extends Disposable {
 		@IStorageService private readonly _storageService: IStorageService,
 		@IContextKeyService contextKeyService: IContextKeyService,
 		@IHoverService private readonly _hoverService: IHoverService,
+		@IThemeService themeService: IThemeService,
+		@ICommandService commandService: ICommandService,
+		@IViewDescriptorService viewDescriptorService: IViewDescriptorService,
+		@IWorkbenchLayoutService layoutService: IWorkbenchLayoutService,
 	) {
 		super();
 
 		this._tabContainer = $('.tabs-container');
+		this._navigatorHeader = dom.append(this._tabContainer, $('.forge-terminal-navigator', { role: 'group', 'aria-label': localize('forge.terminal.sessions', "Terminal Sessions") }));
+		dom.append(this._navigatorHeader, $('span', undefined, localize('forge.terminal.sessionLabel', "Sessions")));
+		const newSession = dom.append(this._navigatorHeader, $('button.forge-terminal-new', {
+			type: 'button', 'aria-label': localize('forge.terminal.new', "New Terminal Session"), title: localize('forge.terminal.new', "New Terminal Session"),
+		}));
+		newSession.append(createForgeDockIcon(newSession.ownerDocument, 'plus'));
+		this._register(dom.addDisposableListener(newSession, 'click', () => { void commandService.executeCommand(TerminalCommandId.New); }));
+		const updateForgeNavigator = () => {
+			this._forgeNavigator = viewDescriptorService.getViewLocationById(TERMINAL_VIEW_ID) === ViewContainerLocation.Panel
+				&& layoutService.mainContainer.classList.contains(forgeWindowChromeClass);
+			this._navigatorHeader.hidden = !this._forgeNavigator;
+			this._tabContainer.classList.toggle('forge-terminal-sessions', this._forgeNavigator);
+		};
+		updateForgeNavigator();
 		const tabListContainer = $('.tabs-list-container');
 		this._tabListContainer = tabListContainer;
 		this._tabListElement = $('.tabs-list');
@@ -118,22 +146,15 @@ export class TerminalTabbedView extends Disposable {
 		this._terminalTabsFocusContextKey = TerminalContextKeys.tabsFocus.bindTo(contextKeyService);
 		this._terminalTabsMouseContextKey = TerminalContextKeys.tabsMouse.bindTo(contextKeyService);
 
-		this._tabTreeIndex = this._terminalConfigurationService.config.tabs.location === 'left' ? 0 : 1;
-		this._terminalContainerIndex = this._terminalConfigurationService.config.tabs.location === 'left' ? 1 : 0;
+		this._tabTreeIndex = this._getTabsIndex();
+		this._terminalContainerIndex = 1 - this._tabTreeIndex;
 
 		this._register(_configurationService.onDidChangeConfiguration(e => {
 			if (e.affectsConfiguration(TerminalSettingId.TabsEnabled) ||
 				e.affectsConfiguration(TerminalSettingId.TabsHideCondition)) {
 				this._refreshShowTabs();
 			} else if (e.affectsConfiguration(TerminalSettingId.TabsLocation)) {
-				this._tabTreeIndex = this._terminalConfigurationService.config.tabs.location === 'left' ? 0 : 1;
-				this._terminalContainerIndex = this._terminalConfigurationService.config.tabs.location === 'left' ? 1 : 0;
-				if (this._shouldShowTabs()) {
-					this._splitView.swapViews(0, 1);
-					this._removeSashListener();
-					this._addSashListener();
-					this._splitView.resizeView(this._tabTreeIndex, this._getLastListWidth());
-				}
+				this._refreshTabsLocation();
 			}
 		}));
 		this._register(Event.any(this._terminalGroupService.onDidChangeInstances, this._terminalGroupService.onDidChangeGroups)(() => {
@@ -166,6 +187,35 @@ export class TerminalTabbedView extends Disposable {
 		this._splitView = new SplitView(parentElement, { orientation: Orientation.HORIZONTAL, proportionalLayout: false });
 		this._setupSplitView(terminalOuterContainer);
 		this._updateChatTerminalsEntry();
+		const terminalViewMoved = Event.filter(viewDescriptorService.onDidChangeLocation, event => event.views.some(view => view.id === TERMINAL_VIEW_ID));
+		this._register(Event.any(themeService.onDidColorThemeChange, terminalViewMoved)(() => {
+			const previous = this._forgeNavigator;
+			updateForgeNavigator();
+			if (previous !== this._forgeNavigator) {
+				this._refreshTabsLocation();
+				this._refreshShowTabs();
+				this._tabList.layout();
+			}
+		}));
+	}
+
+	private _getTabsIndex(): number {
+		return this._terminalConfigurationService.config.tabs.location === 'left' ? 0 : 1;
+	}
+
+	private _refreshTabsLocation(): void {
+		const index = this._getTabsIndex();
+		if (index === this._tabTreeIndex) {
+			return;
+		}
+		this._tabTreeIndex = index;
+		this._terminalContainerIndex = 1 - index;
+		if (this._splitView.length === 2) {
+			this._splitView.swapViews(0, 1);
+			this._removeSashListener();
+			this._addSashListener();
+			this._splitView.resizeView(this._tabTreeIndex, this._getLastListWidth());
+		}
 	}
 
 	private _shouldShowTabs(): boolean {
@@ -225,7 +275,10 @@ export class TerminalTabbedView extends Disposable {
 		if (!storedValue || !parseInt(storedValue)) {
 			// we want to use the min width by default for the vertical orientation bc
 			// there is such a limited width for the terminal panel to begin w there.
-			return this._panelOrientation === Orientation.VERTICAL ? TerminalTabsListSizes.NarrowViewWidth : TerminalTabsListSizes.DefaultWidth;
+			if (this._panelOrientation === Orientation.VERTICAL) {
+				return TerminalTabsListSizes.NarrowViewWidth;
+			}
+			return this._forgeNavigator ? 144 : TerminalTabsListSizes.DefaultWidth;
 		}
 		return parseInt(storedValue);
 	}

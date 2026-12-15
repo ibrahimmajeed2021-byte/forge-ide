@@ -11,8 +11,8 @@ export const forgeAppearances = ['auto', 'light', 'dark', 'oled'] as const;
 export const forgeDensities = ['default', 'compact'] as const;
 export const forgeComponents = ['titleBar', 'commandCenter', 'statusBar'] as const;
 export const forgeSyntaxModes = ['theme', 'automatic', 'preset', 'custom'] as const;
-export const forgeSyntaxPresets = ['aurora', 'ember'] as const;
-export const forgeSyntaxRoles = ['comment', 'string', 'keyword', 'number', 'type', 'function', 'variable', 'operator', 'constant'] as const;
+export const forgeSyntaxPresets = ['aurora', 'lavender', 'rosewater', 'peach', 'glacier', 'cyberpunk', 'laser', 'synthwave', 'acid', 'electric', 'graphite', 'silver', 'sepia', 'blueprint', 'jade-mono', 'ember', 'oceanic', 'tropical', 'prism', 'sunset', 'clarity', 'signal', 'midnight-signal', 'paper-ink', 'bold-primary', 'moss', 'driftwood', 'dusk', 'slate', 'sage'] as const;
+export const forgeSyntaxRoles = ['comment', 'string', 'keyword', 'number', 'type', 'function', 'variable', 'operator', 'constant', 'tag', 'attribute'] as const;
 
 export type ForgeSyntaxRole = typeof forgeSyntaxRoles[number];
 
@@ -52,6 +52,8 @@ export interface ForgeThemeConfig extends ForgeVersionedConfiguration {
 	readonly appearance?: typeof forgeAppearances[number];
 	readonly density: typeof forgeDensities[number];
 	readonly accent?: string;
+	readonly matchControls?: boolean;
+	readonly matchContent?: boolean;
 	readonly background?: ForgeBackground;
 	readonly components: Readonly<Partial<Record<typeof forgeComponents[number], ForgeComponentColors>>>;
 }
@@ -132,6 +134,8 @@ export function parseForgeTheme(value: unknown): ForgeThemeConfig {
 		appearance: forgeAppearances.find(appearance => appearance === config.appearance),
 		density: choice(config.density, forgeDensities, 'default'),
 		accent: hex(config.accent),
+		...(config.matchControls === false ? { matchControls: false } : {}),
+		...(config.matchContent === false ? { matchContent: false } : {}),
 		background: parseBackground(config.background),
 		components,
 	};

@@ -666,6 +666,7 @@ export class ExtensionsViewPaneContainer extends ViewPaneContainer<IExtensionsVi
 			role: 'group',
 			'aria-label': localize('forgeMarketplaceNavigation', "Extension discovery filters")
 		}));
+		// Forge Marketplace V2; Forge Menus and Dialogs V2: the view title is the single masthead.
 		const filters = [
 			{ label: localize('forgeMarketplaceDiscover', "Discover"), query: '@popular' },
 			{ label: localize('forgeMarketplaceInstalled', "Installed"), query: '@installed' },
@@ -681,8 +682,25 @@ export class ExtensionsViewPaneContainer extends ViewPaneContainer<IExtensionsVi
 			this._register(addDisposableListener(button, EventType.CLICK, () => this.search(filter.query)));
 			return { button, query: filter.query };
 		});
+		const categoryRow = append(navigation, $('.forge-store-category'));
+		const categorySelect = append(categoryRow, $('select.forge-store-category-select', { 'aria-label': localize('forgeStoreCategory', "Browse extension categories") })) as HTMLSelectElement;
+		const categories = [
+			{ label: localize('forgeStoreAll', "All categories"), query: '@popular' },
+			{ label: localize('forgeStoreLanguages', "Languages"), query: 'category:"Programming Languages"' },
+			{ label: localize('forgeStoreThemes', "Themes"), query: 'category:Themes' },
+			{ label: localize('forgeStoreFormatters', "Formatters"), query: 'category:Formatters' },
+			{ label: localize('forgeStoreDebuggers', "Debuggers"), query: 'category:Debuggers' },
+			{ label: localize('forgeStoreSnippets', "Snippets"), query: 'category:Snippets' },
+			{ label: localize('forgeStoreSCM', "Source control"), query: 'category:SCM' },
+		];
+		append(categorySelect, $('option', { value: '', disabled: 'disabled' }, localize('forgeStoreBrowseCategories', "Browse categories")));
+		for (const category of categories) {
+			append(categorySelect, $('option', { value: category.query }, category.label));
+		}
+		this._register(addDisposableListener(categorySelect, 'change', () => this.search(categorySelect.value)));
 		const updateForgeFilters = () => {
 			const value = this.searchBox?.getValue().trim().toLowerCase() ?? '';
+			categorySelect.value = categories.find(category => category.query.toLowerCase() === value)?.query ?? (value === '' ? '@popular' : '');
 			for (const { button, query } of filterButtons) {
 				button.setAttribute('aria-pressed', String(value === query || (value === '' && query === '@popular'))); // Forge visual consistency v0.4.7
 			}

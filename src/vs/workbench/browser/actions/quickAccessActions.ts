@@ -195,6 +195,11 @@ registerAction2(class QuickAccessAction extends Action2 {
 	}
 });
 
+CommandsRegistry.registerCommand('forge.action.commandCentre', accessor => {
+	const quickInputService = accessor.get(IQuickInputService);
+	quickInputService.quickAccess.show('', { preserveValue: true });
+});
+
 CommandsRegistry.registerCommand('workbench.action.quickOpenPreviousEditor', async accessor => {
 	const quickInputService = accessor.get(IQuickInputService);
 

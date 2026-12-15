@@ -34,6 +34,8 @@ import { ITreeContextMenuEvent, TreeVisibility } from '../../../../../base/brows
 import { MenuId, Action2, registerAction2 } from '../../../../../platform/actions/common/actions.js';
 import { ITelemetryService } from '../../../../../platform/telemetry/common/telemetry.js';
 import { ExplorerItem, NewExplorerItem } from '../../common/explorerModel.js';
+import { ForgeProjectBrowser } from './forgeProjectBrowser.js';
+import { forgeWindowChromeClass } from '../../../../common/forgeAppearance.js';
 import { ResourceLabels } from '../../../../browser/labels.js';
 import { IStorageService, StorageScope, StorageTarget } from '../../../../../platform/storage/common/storage.js';
 import { IAsyncDataTreeViewState } from '../../../../../base/browser/ui/tree/asyncDataTree.js';
@@ -197,6 +199,7 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 	private renderer!: FilesRenderer;
 
 	private treeContainer!: HTMLElement;
+	private forgeProjectBrowser: ForgeProjectBrowser | undefined;
 	private container!: HTMLElement;
 	private compressedFocusContext: IContextKey<boolean>;
 	private compressedFocusFirstContext: IContextKey<boolean>;
@@ -370,16 +373,32 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 
 	protected override layoutBody(height: number, width: number): void {
 		super.layoutBody(height, width);
-		this.tree.layout(height, width);
+		const forgeProject = this.element.closest(`.monaco-workbench.${forgeWindowChromeClass} .part.sidebar`) !== null;
+		const chromeHeight = this.forgeProjectBrowser?.layout(forgeProject, height) ?? 0;
+		const treeHeight = Math.max(0, height - chromeHeight);
+		this.treeContainer.style.height = forgeProject ? `${treeHeight}px` : '';
+		this.tree.layout(treeHeight, width);
 	}
 
 	protected override renderBody(container: HTMLElement): void {
 		super.renderBody(container);
 
 		this.container = container;
+		this.forgeProjectBrowser = this._register(this.instantiationService.createInstance(ForgeProjectBrowser, container,
+			() => { this.tree.domFocus(); this.tree.openFind(); },
+			(folder: ExplorerItem) => {
+				this.tree.domFocus();
+				void this.selectResource(folder.resource, true);
+			}));
 		this.treeContainer = DOM.append(container, DOM.$('.explorer-folders-view'));
+		this.forgeProjectBrowser.appendPath(container);
 
 		this.createTree(this.treeContainer);
+		this._register(this.themeService.onDidColorThemeChange(() => {
+			if (this.isBodyVisible()) {
+				this.layoutBody(this.container.clientHeight, this.container.clientWidth);
+			}
+		}));
 
 		this._register(this.labelService.onDidChangeFormatters(() => {
 			this._onDidChangeTitleArea.fire();
@@ -770,6 +789,7 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 
 	private onFocusChanged(elements: readonly ExplorerItem[]): void {
 		const stat = elements.at(0);
+		this.forgeProjectBrowser?.setLocation(stat, this.explorerService.roots);
 		this.setContextKeys(stat);
 
 		if (stat) {

@@ -29,6 +29,7 @@ import { EditorPart } from '../../../../browser/parts/editor/editorPart.js';
 import { AuxiliaryEditorPartImpl } from '../../../../browser/parts/editor/auxiliaryEditorPart.js';
 import { PART_GRID_CLASS } from '../../../../browser/parts/editor/partGridClass.js';
 import { EditorGroupLockActionsHiddenContext } from '../../../../common/contextkeys.js';
+import { forgeWindowChromeClass } from '../../../../common/forgeAppearance.js';
 import { EditorCloseContext, EditorExtensions, EditorsOrder, IEditorFactoryRegistry, IEditorOpenContext, IEditorSerializer } from '../../../../common/editor.js';
 import { EditorPane } from '../../../../browser/parts/editor/editorPane.js';
 import { EditorPaneDescriptor, IEditorPaneRegistry } from '../../../../browser/editor.js';
@@ -125,6 +126,26 @@ suite('Editor Parts', () => {
 	function groupElementOf(part: EditorPart): HTMLElement {
 		return part.getGroups(GroupsOrder.CREATION_TIME)[0].element;
 	}
+
+	test('keeps the existing editor actions in the tab strip without a duplicate document row', async () => {
+		const { parts } = await createServices();
+		const shell = mainWindow.document.createElement('div');
+		shell.classList.add('monaco-workbench', forgeWindowChromeClass);
+		mainWindow.document.body.appendChild(shell);
+		disposables.add({ dispose: () => shell.remove() });
+		const part = parts.testMainPart;
+		shell.appendChild(part.getContainer()!);
+		part.layout(600, 400, 0, 0);
+		const group = groupElementOf(part);
+		const tabs = group.querySelector('.tabs-and-actions-container')!;
+		assert.strictEqual(group.querySelector('.forge-document-toolbar'), null);
+		const editorActions = tabs.querySelector('.editor-toolbars');
+		assert.ok(editorActions);
+		shell.classList.remove(forgeWindowChromeClass);
+		part.layout(620, 400, 0, 0);
+		assert.strictEqual(group.querySelector('.forge-document-toolbar'), null);
+		assert.strictEqual(tabs.querySelector('.editor-toolbars'), editorActions);
+	});
 
 	function createPartGridArea(): HTMLElement {
 		const grid = mainWindow.document.body.appendChild(mainWindow.document.createElement('div'));

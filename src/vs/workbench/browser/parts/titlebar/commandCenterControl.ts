@@ -176,7 +176,7 @@ class CommandCenterCenterViewItem extends BaseActionViewItem {
 								|| that._configurationService.getValue<boolean>('workbench.disableAICustomizations') === true;
 							const forcedHidden = aiFeaturesDisabled && aiCustomizationsDisabled;
 							const agentControlValue = that._configurationService.getValue(AGENT_STATUS_ENABLED_SETTING);
-							const isCompactMode = !forcedHidden && (agentControlValue === true || agentControlValue === undefined || agentControlValue === 'compact');
+							const isCompactMode = !that.forgeLayout && !forcedHidden && (agentControlValue === true || agentControlValue === undefined || agentControlValue === 'compact');
 							container.classList.toggle('compact-mode', isCompactMode);
 
 							const action = this.action;
@@ -192,9 +192,11 @@ class CommandCenterCenterViewItem extends BaseActionViewItem {
 							labelElement.classList.add('search-label');
 							const updateLabel = () => {
 								const label = this._getLabel();
-								this._renderLabel(labelElement, label);
 								if (that.forgeLayout) {
-									container.ariaLabel = localize('forge.searchWorkspace', "Search in {0}", label);
+									labelElement.textContent = localize('forge.searchFilesAndCommands', "Find Files and Commands");
+									container.ariaLabel = localize('forge.searchWorkspace', "Find Files and Commands in {0}", label);
+								} else {
+									this._renderLabel(labelElement, label);
 								}
 							};
 							updateLabel();

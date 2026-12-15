@@ -27,6 +27,7 @@ export class EditorHeaderControl extends Disposable {
 	private layoutActionsToolbar: MenuWorkbenchToolBar | undefined;
 	private readonly headerActions = this._register(new MutableDisposable());
 	private readonly breadcrumbsContainer: HTMLElement | undefined;
+	private readonly breadcrumbsParent: HTMLElement;
 	private readonly breadcrumbsControlFactory: BreadcrumbsControlFactory | undefined;
 	private get breadcrumbsControl() { return this.breadcrumbsControlFactory?.control; }
 	private breadcrumbsVisible = false;
@@ -64,6 +65,7 @@ export class EditorHeaderControl extends Disposable {
 			this._register(toDisposable(() => this.headerContainer?.remove()));
 			this._register(this.groupView.onDidActiveEditorChange(() => this.renderActions(true)));
 		}
+		this.breadcrumbsParent = breadcrumbsParent;
 
 		if (showHeader || groupsView.partOptions.showTabs !== 'single') {
 			this.breadcrumbsContainer = append(breadcrumbsParent, $('.breadcrumbs-below-tabs'));
@@ -86,6 +88,15 @@ export class EditorHeaderControl extends Disposable {
 		}
 	}
 
+	setDocumentPathHost(host: HTMLElement | undefined): void {
+		if (this.breadcrumbsContainer) {
+			const target = host ?? this.breadcrumbsParent;
+			if (this.breadcrumbsContainer.parentElement !== target) {
+				target.appendChild(this.breadcrumbsContainer);
+			}
+		}
+	}
+
 	handleEditorsChange(changed: boolean): void {
 		if (changed) {
 			this.breadcrumbsControl?.update();
@@ -102,7 +113,7 @@ export class EditorHeaderControl extends Disposable {
 		}
 		if (this.breadcrumbsControl?.isHidden() === false && this.breadcrumbsContainer) {
 			let breadcrumbsWidth = 0;
-			if (this.headerContainer) {
+			if (this.headerContainer || this.breadcrumbsContainer.parentElement !== this.breadcrumbsParent) {
 				breadcrumbsWidth = Math.max(0, this.breadcrumbsControl.domNode.clientWidth);
 			} else {
 				breadcrumbsWidth = Math.max(0, width);

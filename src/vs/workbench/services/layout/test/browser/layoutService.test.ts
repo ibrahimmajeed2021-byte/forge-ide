@@ -46,6 +46,17 @@ suite('LayoutService - floating panel spacing', () => {
 
 	ensureNoDisposablesAreLeakedInTestSuite();
 
+	test('uses the configured perimeter spacing only for active Forge chrome', () => {
+		const service = new TestLayoutService();
+		service.mainContainer = mainWindow.document.createElement('div');
+		service.getPanelSpacing = () => 8;
+		assert.strictEqual(getFloatingPanelOuterMargin(service), FLOATING_PANEL_MARGIN);
+		service.mainContainer.classList.add('forge-window-chrome');
+		assert.strictEqual(getFloatingPanelOuterMargin(service), 8);
+		service.isModernUICompact = () => true;
+		assert.strictEqual(getFloatingPanelOuterMargin(service), 0);
+	});
+
 	test('uses density-specific inter-card and perimeter gaps', () => {
 		const compactLayoutService = new TestLayoutService();
 		compactLayoutService.isModernUICompact = () => true;

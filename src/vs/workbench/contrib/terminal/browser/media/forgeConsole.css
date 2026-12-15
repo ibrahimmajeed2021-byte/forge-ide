@@ -1,0 +1,55 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) Microsoft Corporation. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+.forge-terminal-navigator {
+	display: none;
+}
+
+@media (forced-colors: none) {
+	.monaco-workbench .pane-body.integrated-terminal .forge-terminal-sessions {
+		background: var(--vscode-panel-background);
+	}
+
+	.monaco-workbench .pane-body.integrated-terminal .forge-terminal-sessions > .forge-terminal-navigator:not([hidden]) {
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex: 0 0 var(--vscode-spacing-size280);
+		min-width: 0;
+		padding-inline: var(--forge-control-inset);
+		border-block-end: var(--vscode-strokeThickness) solid var(--vscode-panel-border);
+		color: var(--vscode-panelTitle-activeForeground);
+		font-size: var(--vscode-fontSize-label1);
+		font-weight: var(--vscode-fontWeight-semiBold);
+
+		> span { overflow: hidden; text-overflow: ellipsis; }
+
+		> .forge-terminal-new {
+			flex: none;
+			border: 0;
+			background: transparent;
+			color: inherit;
+			font: inherit;
+
+			&:hover { background: var(--vscode-toolbar-hoverBackground); }
+			&:focus-visible { outline: var(--vscode-strokeThickness) solid var(--vscode-focusBorder); }
+		}
+	}
+
+	.monaco-workbench .pane-body.integrated-terminal .forge-terminal-sessions:not(.has-text) .forge-terminal-navigator > span {
+		display: none;
+	}
+}
+
+@media (forced-colors: none) {
+ .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .pane-body.integrated-terminal .forge-terminal-navigator > .forge-terminal-new {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 6px;
+  background: var(--vscode-panel-background);
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  > svg { width: 15px; height: 15px; }
+ }
+}

@@ -9,6 +9,7 @@ import { createStyleSheet } from '../../../../../base/browser/domStylesheets.js'
 import { ToggleMenuAction, ToolBar } from '../../../../../base/browser/ui/toolbar/toolbar.js';
 import { mainWindow } from '../../../../../base/browser/window.js';
 import { Action } from '../../../../../base/common/actions.js';
+import { Event } from '../../../../../base/common/event.js';
 import { DisposableStore, toDisposable } from '../../../../../base/common/lifecycle.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
 import { TestConfigurationService } from '../../../../../platform/configuration/test/common/testConfigurationService.js';
@@ -20,10 +21,14 @@ import { ColorThemeData } from '../../common/colorThemeData.js';
 import { forgeSolidChromeClass, forgeWindowChromeClass } from '../../../../common/forgeAppearance.js';
 import { ForgeSettings } from '../../common/forge/forgeThemeConfiguration.js';
 import { ForgeThemeState } from '../../common/forge/forgeThemeState.js';
+import { ForgeProjectSwitcher } from '../../../../browser/parts/titlebar/forgeProjectSwitcher.js';
 import { forgeToolbarOverflow } from '../../../../browser/parts/titlebar/forgeToolbar.js';
 import { openForgeAppearanceActionId } from '../../../../browser/parts/titlebar/titlebarActions.js';
 import { CommandsRegistry, ICommandService } from '../../../../../platform/commands/common/commands.js';
+import { IContextMenuService } from '../../../../../platform/contextview/browser/contextView.js';
 import { TestInstantiationService } from '../../../../../platform/instantiation/test/common/instantiationServiceMock.js';
+import { ILabelService } from '../../../../../platform/label/common/label.js';
+import { IWorkspaceContextService, WorkbenchState } from '../../../../../platform/workspace/common/workspace.js';
 import '../../../../browser/parts/titlebar/media/titlebarpart.css';
 import '../../../../browser/parts/titlebar/media/forgeTitlebar.css';
 import '../../../../contrib/modernUI/browser/media/frostedGlass.css';
@@ -59,6 +64,21 @@ suite('Forge workbench appearance', () => {
 		workbench.classList.add('hc-black');
 		assert.strictEqual(mainWindow.getComputedStyle(titleBar).backgroundImage, 'none');
 		assert.strictEqual(mainWindow.getComputedStyle(workbench, '::after').content, 'none');
+	});
+
+	test('provides distinct shell surfaces and control geometry for Forge styles', () => {
+		const chrome = (style: string) => new ForgeThemeState(new TestConfigurationService({
+			[ForgeSettings.InterfaceStyle]: style,
+			[ForgeSettings.Theme]: { version: 1, background: { kind: 'solid', color: '#164f60' } },
+		})).getChrome(ColorScheme.DARK, false)!;
+		const glass = chrome('glass');
+		assert.ok(getForgeWorkbenchCss(glass).includes('--forge-shell-image: linear-gradient(135deg,'));
+		assert.ok(getForgeWorkbenchCss(glass).includes(glass.palette.workspace.background.mix(glass.palette.accent, 0.09).toString()));
+		assert.ok(getForgeWorkbenchCss(glass).includes('--forge-pill-radius: 999px'));
+		assert.ok(getForgeWorkbenchCss({ ...glass, reduceTransparency: true }).includes('--forge-shell-shadow: none'));
+		for (const style of ['minimal', 'oled']) {
+			assert.ok(getForgeWorkbenchCss(chrome(style)).includes('--forge-shell-image: none'));
+		}
 	});
 
 	test('uses different geometry without changing solid colours and drops blur when transparency is reduced', () => {
@@ -106,6 +126,97 @@ suite('Forge workbench appearance', () => {
 		assert.strictEqual(light[editorBackground], undefined);
 		assert.strictEqual(light['terminal.background'], undefined);
 		assert.ok(light[SIDE_BAR_FOREGROUND].getContrastRatio(light[SIDE_BAR_BACKGROUND]) >= 4.5);
+	});
+
+	test('matches terminal surfaces without requiring every ANSI colour to pass and preserves manual overrides', () => {
+		const config = {
+			version: 1,
+			background: { kind: 'solid', color: '#164f60' },
+		};
+		const chrome = new ForgeThemeState(new TestConfigurationService({
+			[ForgeSettings.InterfaceStyle]: 'glass',
+			[ForgeSettings.Theme]: config,
+		})).getChrome(ColorScheme.DARK, false)!;
+		const theme = ColorThemeData.createUnloadedThemeForThemeType(ColorScheme.DARK, {
+			'terminal.background': '#191919', 'terminal.foreground': '#dddddd',
+			'terminal.ansiBlack': '#222222', 'terminal.ansiBrightBlack': '#333333',
+		});
+		const colors = getForgeWorkspaceColors(chrome, theme);
+		assert.ok(colors['terminal.background']);
+		assert.ok(colors['terminal.background'].equals(colors[PANEL_BACKGROUND]));
+		assert.ok(colors['editorStickyScroll.background'].equals(colors[editorBackground]));
+		assert.ok(colors['terminal.foreground'].getContrastRatio(colors['terminal.background']) >= 4.5);
+		assert.ok(colors['terminal.initialHintForeground'].getContrastRatio(colors['terminal.background']) >= 4.5);
+		assert.ok(colors.focusBorder.getContrastRatio(colors['quickInput.background']) >= 3);
+		assert.strictEqual(colors['terminal.ansiBlack'], undefined);
+		theme.setCustomColors({ 'terminal.background': '#123456' });
+		assert.strictEqual(getForgeWorkspaceColors(chrome, theme)['terminal.background'], undefined);
+		theme.setCustomColors({ 'terminal.foreground': '#ffffff' });
+		const customInk = getForgeWorkspaceColors(chrome, theme);
+		assert.ok(customInk['terminal.background']);
+		assert.strictEqual(customInk['terminal.foreground'], undefined);
+		const original = new ForgeThemeState(new TestConfigurationService({
+			[ForgeSettings.InterfaceStyle]: 'glass',
+			[ForgeSettings.Theme]: { ...config, matchContent: false },
+		})).getChrome(ColorScheme.DARK, false)!;
+		assert.strictEqual(getForgeWorkspaceColors(original, theme)['terminal.background'], undefined);
+		theme.setCustomColors({ 'terminal.initialHintForeground': '#808080', focusBorder: '#817ab5' });
+		const custom = getForgeWorkspaceColors(chrome, theme);
+		assert.strictEqual(custom['terminal.initialHintForeground'], undefined);
+		assert.strictEqual(custom.focusBorder, undefined);
+	});
+
+	test('matches editor widgets while preserving explicit colour groups', () => {
+		const chrome = new ForgeThemeState(new TestConfigurationService({
+			[ForgeSettings.InterfaceStyle]: 'glass',
+			[ForgeSettings.Theme]: { version: 1, background: { kind: 'solid', color: '#164f60' } },
+		})).getChrome(ColorScheme.DARK, false)!;
+		const theme = ColorThemeData.createUnloadedThemeForThemeType(ColorScheme.DARK, { 'editor.background': '#181818', 'editor.foreground': '#dddddd' });
+		const colors = getForgeWorkspaceColors(chrome, theme);
+		assert.ok(colors['editorCursor.foreground'].getContrastRatio(colors[editorBackground]) >= 3);
+		assert.ok(colors['editorHoverWidget.foreground'].getContrastRatio(colors['editorHoverWidget.background']) >= 4.5);
+		assert.ok(colors['editorSuggestWidget.selectedForeground'].getContrastRatio(colors['editorSuggestWidget.selectedBackground']) >= 4.5);
+		theme.setCustomColors({ 'editorHoverWidget.background': '#121212', 'editorCursor.foreground': '#ffffff' });
+		const custom = getForgeWorkspaceColors(chrome, theme);
+		assert.strictEqual(custom['editorHoverWidget.background'], undefined);
+		assert.strictEqual(custom['editorHoverWidget.foreground'], undefined);
+		assert.strictEqual(custom['editorCursor.foreground'], undefined);
+	});
+
+	test('opens a project menu with the existing recent, folder and workspace commands', async () => {
+		const instantiation = disposables.add(new TestInstantiationService());
+		let menu: Parameters<IContextMenuService['showContextMenu']>[0] | undefined;
+		const calls: string[] = [];
+		const title = $('.titlebar-left');
+		const workbench = $('.monaco-workbench.mac.vs-dark.forge-window-chrome', undefined,
+			$('.part.titlebar', undefined, $('.titlebar-container.forge-titlebar-layout', undefined, title)));
+		workbench.style.width = '1000px';
+		mainWindow.document.body.append(workbench);
+		disposables.add(toDisposable(() => workbench.remove()));
+		instantiation.stub(IWorkspaceContextService, {
+			getWorkbenchState: () => WorkbenchState.FOLDER,
+			getWorkspace: () => ({ id: 'forge-studio', folders: [], uri: undefined }),
+			onDidChangeWorkbenchState: Event.None,
+			onDidChangeWorkspaceName: Event.None,
+		});
+		instantiation.stub(ILabelService, { getWorkspaceLabel: () => 'Forge Studio' });
+		instantiation.stub(IContextMenuService, { showContextMenu: options => { menu = options; } });
+		instantiation.stub(ICommandService, {
+			async executeCommand<T>(id: string): Promise<T | undefined> { calls.push(id); return undefined; }
+		});
+		disposables.add(instantiation.createInstance(ForgeProjectSwitcher, title));
+		const button = title.querySelector('button')!;
+		assert.strictEqual(button.ariaLabel, 'Projects: Forge Studio');
+		button.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+		assert.strictEqual(menu?.getAnchor(), button);
+		assert.strictEqual(button.ariaExpanded, 'true');
+		for (const action of menu?.getActions?.() ?? []) {
+			await action.run();
+		}
+		menu?.onHide?.(true);
+		assert.strictEqual(button.ariaExpanded, 'false');
+		assert.strictEqual(mainWindow.document.activeElement, button);
+		assert.deepStrictEqual(calls, ['workbench.action.openRecent', 'workbench.action.files.openFolder', 'workbench.action.openWorkspace']);
 	});
 
 	test('layers Glass surfaces and removes the Forge paint in high contrast and Classic', () => {

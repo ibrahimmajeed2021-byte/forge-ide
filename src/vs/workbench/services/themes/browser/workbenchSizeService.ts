@@ -8,9 +8,10 @@ import { Disposable } from '../../../../base/common/lifecycle.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { registerSingleton, InstantiationType } from '../../../../platform/instantiation/common/extensions.js';
 import { ILogService } from '../../../../platform/log/common/log.js';
-import { getSizeRegistry, SizeIdentifier, SizeValue } from '../../../../platform/theme/common/sizeRegistry.js';
+import { getSizeRegistry, SizeIdentifier, SizeValue, panelsSpacing, primarySideBarCornerRadius, toolsPanelCornerRadius, editorAreaCornerRadius } from '../../../../platform/theme/common/sizeRegistry.js';
 import { ISizeService, SIZE_CUSTOMIZATIONS_SETTING } from '../../../../platform/theme/common/sizeService.js';
 import { IColorTheme } from '../../../../platform/theme/common/themeService.js';
+import { isHighContrast } from '../../../../platform/theme/common/theme.js';
 
 export class WorkbenchSizeService extends Disposable implements ISizeService {
 	declare readonly _serviceBrand: undefined;
@@ -30,6 +31,8 @@ export class WorkbenchSizeService extends Disposable implements ISizeService {
 			if (e.affectsConfiguration(SIZE_CUSTOMIZATIONS_SETTING)) {
 				this.update();
 				this._onDidChangeSizes.fire();
+			} else if (e.affectsConfiguration('forge.appearance.interfaceStyle')) {
+				this._onDidChangeSizes.fire();
 			}
 		}));
 		this._register(getSizeRegistry().onDidChangeSchema(() => {
@@ -39,7 +42,18 @@ export class WorkbenchSizeService extends Disposable implements ISizeService {
 	}
 
 	getSize(id: SizeIdentifier, theme: IColorTheme): SizeValue | undefined {
-		return getSizeRegistry().resolveSize(id, theme, this.customizations);
+		const resolved = getSizeRegistry().resolveSize(id, theme, this.customizations);
+		const style = this.configurationService.getValue<string>('forge.appearance.interfaceStyle');
+		if (!resolved || this.customizations[id] !== undefined || isHighContrast(theme.type) || (style !== 'glass' && style !== 'minimal' && style !== 'oled')) {
+			return resolved;
+		}
+		if (id === panelsSpacing) {
+			return { ...resolved, value: style === 'glass' ? 8 : 6 };
+		}
+		if ((id === primarySideBarCornerRadius || id === toolsPanelCornerRadius || id === editorAreaCornerRadius) && this.customizations['panels.cornerRadius'] === undefined) {
+			return { ...resolved, value: style === 'glass' ? 14 : style === 'oled' ? 10 : 8 };
+		}
+		return resolved;
 	}
 
 	private update(): void {

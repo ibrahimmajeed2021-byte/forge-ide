@@ -226,6 +226,9 @@ export class ActionBar extends Disposable implements IActionRunner {
 			this.actionsList.classList.add('highlight-toggled');
 		}
 		this.actionsList.setAttribute('role', this.options.ariaRole || 'toolbar');
+		if (this.options.ariaRole === 'tablist' && this.options.orientation === ActionsOrientation.VERTICAL) {
+			this.actionsList.setAttribute('aria-orientation', 'vertical');
+		}
 
 		if (this.options.ariaLabel) {
 			this.actionsList.setAttribute('aria-label', this.options.ariaLabel);

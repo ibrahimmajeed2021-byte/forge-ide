@@ -12,6 +12,7 @@ import { IInstantiationService } from '../../instantiation/common/instantiation.
 import { DefaultQuickAccessFilterValue, Extensions, IQuickAccessController, IQuickAccessOptions, IQuickAccessProvider, IQuickAccessProviderDescriptor, IQuickAccessRegistry } from '../common/quickAccess.js';
 import { IQuickInputService, IQuickPick, IQuickPickItem, ItemActivation } from '../common/quickInput.js';
 import { Registry } from '../../registry/common/platform.js';
+import { forgeSearchModes, markForgeSearchPicker } from './forgeCommandCentre.js';
 
 export class QuickAccessController extends Disposable implements IQuickAccessController {
 
@@ -123,6 +124,13 @@ export class QuickAccessController extends Disposable implements IQuickAccessCon
 		}
 		picker.contextKey = descriptor?.contextKey;
 		picker.filterValue = (value: string) => value.substring(descriptor ? descriptor.prefix.length : 0);
+
+		// Only normal Quick Access uses Forge's search modes. Pick-only, anchored and
+		// explicitly constrained searches retain their original presentation.
+		if (!pick && !options?.anchor && !options?.quickNavigateConfiguration && options?.providerPrefix === undefined && options?.enabledProviderPrefixes === undefined && descriptor && forgeSearchModes.some(mode => mode.prefix === descriptor.prefix)) {
+			const available = forgeSearchModes.filter(mode => this.registry.getQuickAccessProvider(mode.prefix, this.contextKeyService)?.prefix === mode.prefix).map(mode => mode.prefix);
+			markForgeSearchPicker(picker, { prefix: descriptor.prefix, available, select: prefix => { picker.value = prefix; } });
+		}
 
 		// Pick mode: setup a promise that can be resolved
 		// with the selected items and prevent execution

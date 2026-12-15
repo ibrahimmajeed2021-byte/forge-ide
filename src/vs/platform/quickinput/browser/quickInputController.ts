@@ -27,6 +27,7 @@ import { IContextMenuService } from '../../contextview/browser/contextView.js';
 import { QuickInputList } from './quickInputList.js';
 import { IContextKey, IContextKeyService } from '../../contextkey/common/contextkey.js';
 import './quickInputActions.js';
+import { clearForgeCommandCentre, mountForgeCommandCentre } from './forgeCommandCentre.js';
 import { IObservable, autorun, observableValue } from '../../../base/common/observable.js';
 import { StandardMouseEvent } from '../../../base/browser/mouseEvent.js';
 import { IStorageService, StorageScope, StorageTarget } from '../../storage/common/storage.js';
@@ -797,6 +798,10 @@ export class QuickInputController extends Disposable {
 		ui.inputBox.toggles = undefined;
 		ui.inputBox.actions = undefined;
 		ui.inputBox.setHeight(undefined);
+		clearForgeCommandCentre(ui.container);
+		if (controller.type === QuickInputType.QuickPick && !controller.anchor) {
+			mountForgeCommandCentre(ui.container, controller, () => ui.inputBox.setFocus());
+		}
 
 		const backKeybindingLabel = this.options.backKeybindingLabel();
 		backButton.tooltip = backKeybindingLabel ? localize('quickInput.backWithKeybinding', "Back ({0})", backKeybindingLabel) : localize('quickInput.back', "Back");
@@ -896,6 +901,9 @@ export class QuickInputController extends Disposable {
 			} else {
 				ui.checkAll.disable();
 			}
+			for (const button of ui.container.querySelectorAll<HTMLButtonElement>('.forge-command-mode')) {
+				button.disabled = !enabled;
+			}
 			ui.inputBox.enabled = enabled;
 			ui.ok.enabled = enabled;
 			ui.list.enabled = enabled;
@@ -948,6 +956,7 @@ export class QuickInputController extends Disposable {
 				this.options.returnFocus();
 			}
 		}
+		if (container) { clearForgeCommandCentre(container); }
 		controller.didHide(reason);
 	}
 

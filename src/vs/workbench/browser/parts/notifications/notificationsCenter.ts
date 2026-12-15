@@ -215,6 +215,8 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 		this.notificationsCenterContainer.appendChild(this.notificationsCenterHeader);
 
 		// Header Title
+		// Forge Menus and Dialogs V2: decorative notification centre mark.
+		this.notificationsCenterHeader.appendChild($('span.forge-notification-mark', { 'aria-hidden': 'true' }, 'F'));
 		this.notificationsCenterTitle = $('span.notifications-center-header-title');
 		this.notificationsCenterHeader.appendChild(this.notificationsCenterTitle);
 

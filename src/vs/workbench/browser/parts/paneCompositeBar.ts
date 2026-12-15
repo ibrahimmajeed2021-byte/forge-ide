@@ -77,6 +77,7 @@ export interface IPaneCompositeBarOptions {
 	readonly viewContainersWorkspaceStateKey: string;
 	readonly icon: boolean;
 	readonly compact?: boolean;
+	readonly forgeNavigation?: boolean;
 	readonly iconSize: number;
 	readonly recomputeSizes: boolean;
 	readonly orientation: ActionsOrientation;
@@ -154,6 +155,7 @@ export class PaneCompositeBar extends Disposable {
 		return this._register(this.instantiationService.createInstance(CompositeBar, cachedItems, {
 			icon: this.options.icon,
 			compact: this.options.compact,
+			forgeNavigation: this.options.forgeNavigation,
 			orientation: this.options.orientation,
 			ariaLabel: this.options.ariaLabel,
 			activityHoverOptions: this.options.activityHoverOptions,

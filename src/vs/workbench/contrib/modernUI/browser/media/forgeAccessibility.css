@@ -1,0 +1,37 @@
+/* Forge Accessibility Studio V2: independent text only; preserve hit targets, focus, colours and measured row heights. */
+
+.monaco-workbench.forge-window-chrome.forge-type-file-size .explorer-folders-view .explorer-item:not(.folder-icon):not(.rootfolder-icon) .label-name { font-size: var(--forge-type-file-size) !important; }
+
+.monaco-workbench.forge-window-chrome.forge-type-file-weight .explorer-folders-view .explorer-item:not(.folder-icon):not(.rootfolder-icon) .label-name { font-weight: var(--forge-type-file-weight) !important; }
+
+.monaco-workbench.forge-window-chrome.forge-type-folder-size .explorer-folders-view .explorer-item:is(.folder-icon,.rootfolder-icon) .label-name { font-size: var(--forge-type-folder-size) !important; }
+
+.monaco-workbench.forge-window-chrome.forge-type-folder-weight .explorer-folders-view .explorer-item:is(.folder-icon,.rootfolder-icon) .label-name { font-weight: var(--forge-type-folder-weight) !important; }
+
+.monaco-workbench.forge-window-chrome.forge-type-tabs-size .part.editor .tab:not(.sticky-compact) .tab-label .label-name { font-size: var(--forge-type-tabs-size) !important; }
+
+.monaco-workbench.forge-window-chrome.forge-type-tabs-weight .part.editor .tab:not(.sticky-compact) .tab-label .label-name { font-weight: var(--forge-type-tabs-weight) !important; }
+
+.monaco-workbench.forge-window-chrome.forge-type-toolbar-size .forge-studio-toolbar .forge-studio-button-text,
+.monaco-workbench.forge-window-chrome.forge-type-toolbar-size .forge-studio-toolbar .forge-studio-project-name { font-size: var(--forge-type-toolbar-size) !important; }
+
+.monaco-workbench.forge-window-chrome.forge-type-toolbar-weight .forge-studio-toolbar .forge-studio-button-text,
+.monaco-workbench.forge-window-chrome.forge-type-toolbar-weight .forge-studio-toolbar .forge-studio-project-name { font-weight: var(--forge-type-toolbar-weight) !important; }
+
+.monaco-workbench.forge-window-chrome.forge-type-console-size .forge-studio-dock-v2 :is(.forge-dock-segment,.forge-dock-switch) > span { font-size: var(--forge-type-console-size) !important; }
+
+.monaco-workbench.forge-window-chrome.forge-type-console-weight .forge-studio-dock-v2 :is(.forge-dock-segment,.forge-dock-switch) > span { font-weight: var(--forge-type-console-weight) !important; }
+
+.monaco-workbench.forge-window-chrome.forge-type-status-size .part.statusbar .statusbar-item-label { font-size: var(--forge-type-status-size) !important; }
+
+.monaco-workbench.forge-window-chrome.forge-type-status-weight .part.statusbar .statusbar-item-label { font-weight: var(--forge-type-status-weight) !important; }
+
+.monaco-workbench.forge-window-chrome.forge-type-command-size .forge-command-centre :is(.forge-command-mode,.forge-command-heading),
+.monaco-workbench.forge-window-chrome.forge-type-command-size .forge-command-centre .monaco-inputbox input { font-size: var(--forge-type-command-size) !important; }
+
+.monaco-workbench.forge-window-chrome.forge-type-command-weight .forge-command-centre :is(.forge-command-mode,.forge-command-heading),
+.monaco-workbench.forge-window-chrome.forge-type-command-weight .forge-command-centre .monaco-inputbox input { font-weight: var(--forge-type-command-weight) !important; }
+
+.monaco-workbench.forge-window-chrome.forge-type-settings-size .forge-settings-centre :is(.forge-settings-muted,.forge-settings-control,.forge-settings-button,.forge-settings-segment,.forge-settings-number,.forge-settings-nav button,.forge-settings-row-label h3,.forge-settings-row p) { font-size: var(--forge-type-settings-size) !important; }
+
+.monaco-workbench.forge-window-chrome.forge-type-settings-weight .forge-settings-centre :is(.forge-settings-muted,.forge-settings-control,.forge-settings-button,.forge-settings-segment,.forge-settings-number,.forge-settings-nav button,.forge-settings-row-label h3,.forge-settings-row p) { font-weight: var(--forge-type-settings-weight) !important; }

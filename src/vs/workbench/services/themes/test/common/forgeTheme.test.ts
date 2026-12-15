@@ -1,3 +1,4 @@
+import { forgeBackgroundPresets } from '../../common/forge/forgeBackgroundPresets.js';
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,13 +19,141 @@ import { InMemoryStorageService } from '../../../../../platform/storage/common/s
 import { editorBackground } from '../../../../../platform/theme/common/colorRegistry.js';
 import { ColorScheme } from '../../../../../platform/theme/common/theme.js';
 import { ColorThemeData } from '../../common/colorThemeData.js';
-import { forgeAccent, generateForgePalette, minimumContrast, textContrast } from '../../common/forge/forgePalette.js';
-import { generateForgeSyntaxPalette } from '../../common/forge/forgeSyntaxPalette.js';
+import { forgeAccent, generateForgeControlGroups, generateForgePalette, minimumContrast, textContrast, recommendedForgeLight } from '../../common/forge/forgePalette.js';
+import { forgeSyntaxPresetGroups, generateForgeSyntaxPalette } from '../../common/forge/forgeSyntaxPalette.js';
 import { parseForgeInterfaceStyle, parseForgeSyntax, parseForgeTheme } from '../../common/forge/forgeThemeConfig.js';
 import { ForgeSettings } from '../../common/forge/forgeThemeConfiguration.js';
 import { ForgeThemeState } from '../../common/forge/forgeThemeState.js';
 
 suite('Forge theme', () => {
+	test('recommends light or dark content from background brightness and honours overrides', () => {
+		for (const preset of forgeBackgroundPresets) {
+			const config = parseForgeTheme({ version: 1, background: preset.background });
+			const expected = ['Cloud', 'Porcelain', 'Lilac Mist', 'Sea Glass', 'Warm Sand', 'Lavender Dawn', 'Coastal Morning', 'Peach Cloud'].includes(preset.name);
+			assert.strictEqual(recommendedForgeLight(config, 'glass'), expected, preset.name);
+			const palette = generateForgePalette(config, expected);
+			assert.strictEqual(palette.workspace.editorBackground.getRelativeLuminance() > 0.45, expected, preset.name);
+			assert.ok(palette.workspace.foreground.getContrastRatio(palette.workspace.editorBackground) >= textContrast, preset.name);
+			assert.strictEqual(recommendedForgeLight({ ...config, appearance: 'auto' }, 'glass'), undefined);
+			assert.strictEqual(recommendedForgeLight({ ...config, appearance: 'dark' }, 'glass'), false);
+			assert.strictEqual(recommendedForgeLight({ ...config, appearance: 'light' }, 'glass'), true);
+		}
+	});
+
+	test('gradient stops influence all workspace surfaces independently of manual accent', () => {
+		const theme = (end: string) => parseForgeTheme({ version: 1, accent: '#8b55dd', background: { kind: 'gradient', stops: [{ color: '#7825cf', offset: 0 }, { color: end, offset: 100 }] } });
+		const a = generateForgePalette(theme('#008c9f'), false);
+		const b = generateForgePalette(theme('#bd413b'), false);
+		assert.ok(a.accent.equals(b.accent));
+		assert.ok(!a.workspace.background.equals(b.workspace.background));
+		assert.ok(!a.workspace.editorBackground.equals(b.workspace.editorBackground));
+		assert.ok(!a.commandCenter.background.equals(b.commandCenter.background));
+		assert.ok(!a.statusBar.background.equals(b.statusBar.background));
+		assert.ok(a.workspace.foreground.getContrastRatio(a.workspace.editorBackground) >= textContrast);
+	});
+
+	test('automatic syntax balances theme harmony, semantic distinction and readability', () => {
+		const config = parseForgeSyntax({ version: 1, mode: 'automatic' });
+		for (const background of ['#223540', '#17191d', '#f3f4f6', '#eee0d1', '#000000'].map(value => Color.fromHex(value))) {
+			for (const accent of ['#0088aa', '#a37aff', '#e08050', '#56a070'].map(value => Color.fromHex(value))) {
+				const palette = generateForgeSyntaxPalette(config, accent, background);
+				const available = Math.max(background.getContrastRatio(Color.black), background.getContrastRatio(Color.white));
+				assert.strictEqual(Object.keys(palette).length, 11);
+				for (const [role, token] of Object.entries(palette)) {
+					const target = Math.min(available, role === 'comment' ? 4.5 : role === 'variable' ? 7 : 5.5);
+					assert.ok(token.foreground && background.getContrastRatio(token.foreground) >= target - 0.001, role);
+				}
+				const distance = (a: Color, b: Color) => Math.hypot(a.rgba.r - b.rgba.r, a.rgba.g - b.rgba.g, a.rgba.b - b.rgba.b);
+				for (const [a, b] of [['keyword', 'string'], ['keyword', 'function'], ['string', 'number'], ['tag', 'attribute'], ['variable', 'keyword']] as const) {
+					assert.ok(distance(palette[a]!.foreground!, palette[b]!.foreground!) >= 35, `${a} / ${b}`);
+				}
+			}
+		}
+	});
+
+	test('background presets are unique, valid and independent of syntax', () => {
+		assert.strictEqual(forgeBackgroundPresets.length, 30);
+		assert.strictEqual(new Set(forgeBackgroundPresets.map(p => p.name)).size, 30);
+		assert.strictEqual(forgeBackgroundPresets.filter(p => p.background.kind === 'solid').length, 15);
+		for (const preset of forgeBackgroundPresets) {
+			const config = parseForgeTheme({ version: 1, background: preset.background });
+			assert.ok(config.background, preset.name);
+			for (const light of [false, true]) {
+				const palette = generateForgePalette(config, light);
+				assert.ok(palette.statusBar.foreground.getContrastRatio(palette.statusBar.background) >= textContrast, preset.name);
+			}
+		}
+	});
+	test('matching content updates status bar and preserves explicit status overrides', () => {
+		const config = parseForgeTheme({ version: 1, background: { kind: 'solid', color: '#0088aa' } });
+		const match = generateForgePalette(config, false);
+		const original = generateForgePalette({ ...config, matchContent: false }, false);
+		assert.ok(!match.statusBar.background.equals(original.statusBar.background));
+		const override = parseForgeTheme({ version: 1, background: config.background, components: { statusBar: { background: '#202020' } } });
+		assert.strictEqual(generateForgePalette(override, false).statusBar.background.toString(), '#202020');
+	});
+	test('all 30 syntax presets are recognised and independent of theme accent', () => {
+		const ids = forgeSyntaxPresetGroups.flatMap(group => group.presets.map(preset => preset.id));
+		assert.strictEqual(ids.length, 30);
+		assert.strictEqual(new Set(ids).size, 30);
+		const backgrounds = [Color.fromHex('#17191d'), Color.fromHex('#f3f4f6')];
+		for (const bg of backgrounds) {
+			const signatures = new Set<string>();
+			for (const id of ids) {
+				const config = parseForgeSyntax({ version: 1, mode: 'preset', preset: id });
+				assert.strictEqual(config.preset, id);
+				const palette = generateForgeSyntaxPalette(config, Color.fromHex('#0088aa'), bg);
+				assert.deepStrictEqual(palette, generateForgeSyntaxPalette(config, Color.fromHex('#ff8800'), bg));
+				assert.strictEqual(Object.keys(palette).length, 11);
+				assert.ok(Object.values(palette).every(token => token.foreground && bg.getContrastRatio(token.foreground) >= textContrast));
+				signatures.add(JSON.stringify(palette));
+			}
+			assert.strictEqual(signatures.size, 30);
+		}
+	});
+	test('custom backgrounds tint workspace surfaces and allow opt-out', () => {
+		const theme = parseForgeTheme({ version: 1, background: { kind: 'solid', color: '#0088aa' } });
+		const matched = generateForgePalette(theme, false, 'glass');
+		const original = generateForgePalette({ ...theme, matchContent: false }, false, 'glass');
+		assert.ok(matched.matchContent);
+		assert.ok(!original.matchContent);
+		assert.ok(!matched.workspace.background.equals(original.workspace.background));
+		assert.ok(matched.workspace.foreground.getContrastRatio(matched.workspace.background) >= textContrast);
+		assert.ok(!generateForgePalette(theme, false, 'oled').matchContent);
+	});
+	test('HTML tag and attribute colours are included in Forge syntax palettes', () => {
+		const config = parseForgeSyntax({ version: 1, mode: 'automatic' });
+		const background = Color.fromHex('#17191d');
+		const result = generateForgeSyntaxPalette(config, Color.fromHex('#0088aa'), background);
+		assert.ok(result.tag?.foreground && result.tag.foreground.getContrastRatio(background) >= textContrast);
+		assert.ok(result.attribute?.foreground && result.attribute.foreground.getContrastRatio(background) >= textContrast);
+	});
+	test('matches additional control colours with contrast protection and opt-out', () => {
+		const pairs = [
+			['input.foreground', 'input.background'], ['input.placeholderForeground', 'input.background'],
+			['dropdown.foreground', 'dropdown.background'], ['dropdown.foreground', 'dropdown.listBackground'],
+			['list.activeSelectionForeground', 'list.activeSelectionBackground'], ['list.inactiveSelectionForeground', 'list.inactiveSelectionBackground'],
+			['list.hoverForeground', 'list.hoverBackground'], ['menu.foreground', 'menu.background'], ['menu.selectionForeground', 'menu.selectionBackground'],
+			['quickInput.foreground', 'quickInput.background'], ['badge.foreground', 'badge.background'],
+			['extensionButton.foreground', 'extensionButton.background'], ['extensionButton.foreground', 'extensionButton.hoverBackground'],
+			['extensionButton.prominentForeground', 'extensionButton.prominentBackground'], ['extensionButton.prominentForeground', 'extensionButton.prominentHoverBackground'],
+		];
+		for (const light of [false, true]) {
+			for (const style of ['glass', 'minimal', 'oled'] as const) {
+				for (const accent of ['#ff0044', '#00cc99', '#9075ff', '#ffffff', '#000000']) {
+					const config = parseForgeTheme({ version: 1, accent });
+					const colors = Object.assign({}, ...generateForgeControlGroups(generateForgePalette(config, light, style))) as Record<string, Color>;
+					for (const [foreground, background] of pairs) {
+						assert.ok(colors[foreground].getContrastRatio(colors[background]) >= textContrast, `${style} ${accent}: ${foreground}`);
+					}
+				}
+			}
+		}
+		const off = parseForgeTheme({ version: 1, matchControls: false });
+		assert.deepStrictEqual(generateForgeControlGroups(generateForgePalette(off, false)), []);
+		const invalid = parseForgeTheme({ version: 1, matchControls: 'false' });
+		assert.ok(generateForgeControlGroups(generateForgePalette(invalid, false)).length > 0);
+	});
 	const disposables = ensureNoDisposablesAreLeakedInTestSuite();
 
 	test('normalizes versioned settings and validates overrides individually', () => {

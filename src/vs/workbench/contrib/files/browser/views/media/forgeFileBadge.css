@@ -1,0 +1,25 @@
+/* Visible only with Forge's original icon mode; user icon themes and high contrast remain untouched. */
+.forge-file-badge { display:none; }
+@media (forced-colors:none) {
+ .monaco-workbench.forge-window-chrome.forge-original-icons:not(.hc-black,.hc-light) .explorer-folders-view .forge-file-badge:not([hidden]) {
+   display:inline-flex; flex:0 0 27px; width:27px; height:18px; align-items:center; justify-content:center;
+   border-radius:4px; font-family:-apple-system,BlinkMacSystemFont,sans-serif; font-size:9px; font-weight:750; letter-spacing:-.02em;
+   background:color-mix(in srgb,currentColor 12%,transparent); color:var(--vscode-sideBar-foreground); pointer-events:none; margin-inline-end:6px;
+ }
+ .monaco-workbench.forge-window-chrome.forge-original-icons:not(.hc-black,.hc-light) .explorer-folders-view .forge-file-badge:is([data-kind=folder],[data-kind=root]):not([hidden]) { background:none; color:var(--vscode-textLink-foreground); }
+ .monaco-workbench.forge-window-chrome.forge-original-icons:not(.hc-black,.hc-light) .explorer-folders-view .forge-file-badge svg { width:20px;height:20px; }
+ .monaco-workbench.forge-window-chrome.forge-original-icons:not(.hc-black,.hc-light) .explorer-folders-view :has(> .forge-file-badge:not([hidden])) { display:flex;align-items:center;min-width:0; }
+ .monaco-workbench.forge-window-chrome.forge-original-icons:not(.hc-black,.hc-light) .explorer-folders-view :has(> .forge-file-badge:not([hidden])) > .explorer-item { flex:1;min-width:0; }
+ .monaco-workbench.forge-window-chrome.forge-original-icons:not(.hc-black,.hc-light) .explorer-folders-view .forge-project-file-row::before { display:none !important; }
+ .monaco-workbench.forge-window-chrome.forge-original-icons:not(.hc-black,.hc-light) .explorer-folders-view .forge-project-file-row.forge-project-folder-row .label-name { font-weight:600; }
+ .monaco-workbench.forge-window-chrome.forge-original-icons:not(.hc-black,.hc-light) .explorer-folders-view .forge-file-badge[data-kind=script] { border-bottom:2px solid #c5a653; }
+ .monaco-workbench.forge-window-chrome.forge-original-icons:not(.hc-black,.hc-light) .explorer-folders-view .forge-file-badge:is([data-kind=typed],[data-kind=react],[data-kind=python]) { border-bottom:2px solid #62a5df; }
+ .monaco-workbench.forge-window-chrome.forge-original-icons:not(.hc-black,.hc-light) .explorer-folders-view .forge-file-badge:is([data-kind=style],[data-kind=image]) { border-bottom:2px solid #ad87e2; }
+ .monaco-workbench.forge-window-chrome.forge-original-icons:not(.hc-black,.hc-light) .explorer-folders-view .forge-file-badge:is([data-kind=java],[data-kind=markup]) { border-bottom:2px solid #e49766; }
+}
+
+/* Forge Studio compact file badges */
+@media (forced-colors:none) {
+ .monaco-workbench.forge-window-chrome.forge-original-icons:not(.hc-black,.hc-light) .explorer-folders-view .forge-file-badge:not([hidden]) { flex-basis:22px;width:22px;margin-inline-end:4px; }
+ .monaco-workbench.forge-window-chrome.forge-original-icons:not(.hc-black,.hc-light) .explorer-folders-view .forge-file-badge svg { width:17px;height:17px; }
+}

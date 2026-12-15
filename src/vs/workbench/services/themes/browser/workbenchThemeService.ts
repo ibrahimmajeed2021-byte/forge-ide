@@ -49,7 +49,7 @@ import { toAction } from '../../../../base/common/actions.js';
 import { ISizeService } from '../../../../platform/theme/common/sizeService.js';
 import { ForgeThemeState } from '../common/forge/forgeThemeState.js';
 import { getForgeWorkbenchColors, getForgeWorkbenchCss, getForgeWorkspaceColors } from './forgeWorkbenchAppearance.js';
-import { forgeSolidChromeClass, forgeWindowChromeClass } from '../../../common/forgeAppearance.js';
+import { forgeOriginalIconsClass, forgeSolidChromeClass, forgeWindowChromeClass } from '../../../common/forgeAppearance.js';
 import './workbenchSizeService.js';
 
 // implementation
@@ -130,6 +130,7 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
 		super();
 		this.container = layoutService.mainContainer;
 		this.settings = new ThemeConfiguration(configurationService, hostColorService);
+		this.container.classList.toggle(forgeOriginalIconsClass, this.settings.productIconTheme === ThemeSettingDefaults.PRODUCT_ICON_THEME);
 		this.forgeTheme = environmentService.isSessionsWindow ? undefined : new ForgeThemeState(configurationService);
 
 		this.colorThemeRegistry = this._register(new ThemeRegistry(colorThemesExtPoint, ColorThemeData.fromExtensionTheme));
@@ -292,7 +293,7 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
 		const keepTheme = await new Promise(resolve => {
 			this.notificationService.prompt(
 				Severity.Info,
-				nls.localize({ key: 'themeUpdatedNotification', comment: ['{0} is the name of the new default theme'] }, "VS Code has a new default theme: '{0}'.", this.getColorTheme().label),
+				nls.localize({ key: 'themeUpdatedNotification', comment: ['{0} is the name of the new default theme'] }, "Forge has a new default theme: '{0}'.", this.getColorTheme().label),
 				[
 					toAction({
 						id: 'themeUpdated.tryItOut',
@@ -549,7 +550,7 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
 			this.forgeChrome = undefined;
 		} else {
 			const previous = this.forgeChrome?.settings;
-			if (previous?.palette !== chrome.palette || previous.style !== chrome.style || previous.density !== chrome.density || previous.reduceTransparency !== chrome.reduceTransparency) {
+			if (previous?.palette !== chrome.palette || previous.style !== chrome.style || previous.density !== chrome.density || previous.reduceTransparency !== chrome.reduceTransparency || previous.photo !== chrome.photo) {
 				const colors = this.forgeChrome?.settings.palette === chrome.palette ? this.forgeChrome.colors : getForgeWorkbenchColors(chrome);
 				this.forgeChrome = { settings: chrome, colors, css: getForgeWorkbenchCss(chrome) };
 			}
@@ -795,6 +796,7 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
 
 	private applyAndSetFileIconTheme(iconThemeData: FileIconThemeData, silent = false): void {
 		this.currentFileIconTheme = iconThemeData;
+		this.container.classList.toggle('forge-default-file-icons', iconThemeData.id === DEFAULT_FILE_ICON_THEME_ID);
 
 		_applyRules(iconThemeData.styleSheetContent!, fileIconThemeRulesClassName);
 
@@ -902,6 +904,7 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
 	private applyAndSetProductIconTheme(iconThemeData: ProductIconThemeData, silent = false): void {
 
 		this.currentProductIconTheme = iconThemeData;
+		this.container.classList.toggle(forgeOriginalIconsClass, iconThemeData.settingsId === ThemeSettingDefaults.PRODUCT_ICON_THEME);
 
 		_applyRules(iconThemeData.styleSheetContent!, productIconThemeRulesClassName);
 

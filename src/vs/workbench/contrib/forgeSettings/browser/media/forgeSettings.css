@@ -207,3 +207,164 @@
 		accent-color: var(--forge-control-focus);
 	}
 }
+
+/* forge-theme-studio-preview */
+.forge-settings-centre .forge-theme-studio { display: grid; gap: 12px; }
+.forge-settings-centre .forge-theme-preview { min-height: 180px; border: 1px solid var(--vscode-contrastBorder, var(--vscode-editorGroup-border, transparent)); border-radius: 12px; padding: 12px; color: var(--vscode-editor-foreground); }
+.forge-settings-centre .forge-theme-preview-chrome { display: flex; gap: 16px; padding: 8px; background: var(--vscode-editor-background); border-radius: 7px; border-inline-start: 4px solid var(--forge-draft-accent); }
+.forge-settings-centre .forge-theme-preview-body { display: grid; grid-template-columns: minmax(85px, 1fr) minmax(0, 2fr); gap: 8px; margin-top: 8px; }
+.forge-settings-centre .forge-theme-preview-pane { min-width: 0; background: var(--vscode-editor-background); border-radius: 7px; padding: 10px; overflow-wrap: anywhere; }
+.forge-settings-centre .forge-theme-preview-pane p { margin: 4px 0; }
+.forge-settings-centre .forge-theme-preview-pane pre { font-family: monospace; white-space: pre-wrap; margin-bottom: 0; }
+.forge-settings-centre .forge-theme-form, .forge-settings-centre .forge-theme-stops { display: grid; gap: 8px; }
+.forge-settings-centre .forge-theme-field { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 6px 0; }
+.forge-settings-centre .forge-theme-field select, .forge-settings-centre .forge-theme-field input { margin-inline-start: auto; }
+.forge-settings-centre .forge-theme-color { width: 48px; height: 30px; padding: 2px; border: 1px solid var(--vscode-input-border, var(--vscode-focusBorder)); background: var(--vscode-input-background); border-radius: 5px; }
+.forge-settings-centre .forge-theme-hex { min-width: 5ch; font-family: monospace; }
+.forge-settings-centre .forge-theme-range { max-width: 140px; min-width: 65px; accent-color: var(--forge-control-focus, var(--vscode-focusBorder)); }
+.forge-settings-centre .forge-theme-stop { padding: 8px 10px; border: 1px solid var(--vscode-editorGroup-border, transparent); border-radius: 8px; }
+.forge-settings-centre .forge-theme-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.forge-settings-centre .forge-theme-apply { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+.forge-settings-centre .forge-theme-apply:hover:not(:disabled) { background: var(--vscode-button-hoverBackground); }
+
+/* Forge Photo Studio v0.5.3 */
+.forge-settings-centre .forge-photo-preview {
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
+	min-height: 160px;
+	border-radius: 12px;
+	background: #000;
+	color: #fff;
+}
+.forge-settings-centre .forge-photo-preview[hidden] { display: none; }
+.forge-settings-centre .forge-photo-art { position: absolute; inset: 0; z-index: -1; background-repeat: no-repeat; pointer-events: none; }
+.forge-settings-centre .forge-photo-copy { padding: 24px; font-size: 20px; font-weight: 600; }
+.forge-settings-centre .forge-photo-picker { max-width: 100%; color: var(--vscode-foreground); }
+@media (prefers-reduced-transparency: reduce) { .forge-settings-centre .forge-photo-art { filter: none !important; } }
+
+/* forge-coherence-preview */
+.forge-settings-centre .forge-background-tabs { margin: 16px 0; }
+.forge-settings-centre .forge-background-panel[hidden] { display: none; }
+.forge-settings-centre .forge-syntax-role { padding: 10px; border: 1px solid var(--vscode-editorGroup-border, transparent); border-radius: 8px; }
+.forge-settings-centre .forge-syntax-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.forge-settings-centre .forge-syntax-toggle { display: inline-flex; align-items: center; gap: 3px; }
+.forge-settings-centre .forge-syntax-toggle input { accent-color: var(--forge-control-focus, var(--vscode-focusBorder)); }
+.forge-settings-centre .forge-syntax-panel { display: grid; gap: 10px; }
+.forge-settings-centre .forge-syntax-preview { padding: 12px; border: 1px solid var(--vscode-editorGroup-border, transparent); border-radius: 8px; background: var(--vscode-editor-background); color: var(--vscode-editor-foreground); white-space: pre-wrap; overflow-wrap: anywhere; font-family: monospace; line-height: 1.55; }
+
+/* forge-syntax-30-presets */
+.forge-settings-centre .forge-syntax-preset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(125px, 100%), 1fr)); gap: 8px; }
+.forge-settings-centre .forge-syntax-preset { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px; min-width: 0; color: var(--vscode-editor-foreground); background: var(--vscode-editor-background); border: 1px solid var(--vscode-editorGroup-border); border-radius: 8px; cursor: pointer; font: inherit; text-align: left; }
+.forge-settings-centre .forge-syntax-preset[aria-pressed="true"] { border-color: var(--forge-control-focus, var(--vscode-focusBorder)); box-shadow: inset 0 0 0 1px var(--forge-control-focus, var(--vscode-focusBorder)); }
+.forge-settings-centre .forge-syntax-preset:focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: 2px; }
+.forge-settings-centre .forge-syntax-swatches { display: flex; gap: 4px; width: 100%; }
+.forge-settings-centre .forge-syntax-swatches > span { height: 12px; flex: 1; border-radius: 3px; }
+
+/* forge-background-library-v056 */
+.forge-settings-centre .forge-background-library { border: 1px solid var(--vscode-editorGroup-border, transparent); border-radius: 10px; padding: 12px; }
+.forge-settings-centre .forge-background-library > summary { cursor: pointer; font-weight: 600; }
+.forge-settings-centre .forge-background-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-top: 10px; }
+.forge-settings-centre .forge-background-card { display: grid; gap: 6px; min-width: 0; padding: 7px; border-radius: 8px; border: 1px solid var(--vscode-editorGroup-border, transparent); background: var(--vscode-sideBar-background); color: var(--vscode-sideBar-foreground); font: inherit; text-align: start; cursor: pointer; overflow-wrap: anywhere; }
+.forge-settings-centre .forge-background-card[aria-pressed="true"] { border-color: var(--forge-control-focus, var(--vscode-focusBorder)); outline: 1px solid var(--forge-control-focus, var(--vscode-focusBorder)); }
+.forge-settings-centre .forge-background-card:focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: 2px; }
+.forge-settings-centre .forge-background-swatch { display: block; height: 44px; border-radius: 5px; border: 1px solid var(--vscode-editorGroup-border, transparent); }
+
+/* Forge Settings 2.0 */
+.forge-settings-centre.forge-settings-v2 {
+  --forge-settings-card: color-mix(in srgb, var(--vscode-editor-background) 88%, var(--vscode-sideBar-foreground) 12%);
+  --forge-settings-line: color-mix(in srgb, var(--vscode-foreground) 17%, transparent);
+  grid-template-columns: minmax(205px, 244px) minmax(0,1fr);
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14px;
+}
+.forge-settings-v2 .forge-settings-sidebar { padding: 20px 12px; }
+.forge-settings-v2 .forge-settings-masthead { display:flex; align-items:center; gap:10px; margin:0 3px 18px; }
+.forge-settings-v2 .forge-settings-brand { width:36px; height:36px; flex:none; border-radius:11px; display:grid; place-items:center; font-size:23px; font-weight:800; font-style:italic; background:var(--vscode-button-background); color:var(--vscode-button-foreground); }
+.forge-settings-v2 .forge-settings-masthead h1 { font-size:19px; margin:0; }
+.forge-settings-v2 .forge-settings-masthead p { font-size:12px; margin:3px 0 0; }
+.forge-settings-v2 .forge-settings-focus { min-height:32px; border-radius:9px; }
+.forge-settings-v2 .forge-settings-search { min-height:36px; border-radius:10px; margin:8px 0 12px; }
+.forge-settings-v2 .forge-settings-category-select { display:none; }
+.forge-settings-v2 .forge-settings-nav { gap:14px; }
+.forge-settings-v2 .forge-settings-nav-group { display:grid; gap:3px; }
+.forge-settings-v2 .forge-settings-nav-caption { padding:0 9px 3px; font-size:11px; font-weight:700; letter-spacing:.065em; text-transform:uppercase; color:var(--vscode-descriptionForeground); }
+.forge-settings-v2 .forge-settings-nav-item { width:100%; min-height:38px; border-radius:9px; padding:5px 8px; gap:9px; }
+.forge-settings-v2 .forge-settings-category-icon { flex:0 0 26px; height:26px; display:grid; place-items:center; border-radius:7px; background:color-mix(in srgb, currentColor 13%, transparent); font-size:15px; }
+.forge-settings-v2 .forge-settings-category-name { min-width:0; overflow-wrap:anywhere; }
+.forge-settings-v2 .forge-settings-content { padding:24px clamp(12px,3vw,40px); }
+.forge-settings-v2 .forge-settings-section { max-width:940px; }
+.forge-settings-v2 .forge-settings-page-header { margin-bottom:20px; }
+.forge-settings-v2 .forge-settings-page-header h2 { font-size:28px; letter-spacing:-.025em; line-height:1.2; }
+.forge-settings-v2 .forge-settings-page-header p { margin:0; font-size:14px; }
+.forge-settings-v2 .forge-settings-page-eyebrow { text-transform:uppercase; font-size:11px; font-weight:700; letter-spacing:.1em; color:var(--vscode-descriptionForeground); margin-bottom:7px; }
+.forge-settings-v2 .forge-settings-body { padding:18px; border:1px solid var(--forge-settings-line); border-radius:16px; background:var(--forge-settings-card); }
+.forge-settings-v2 .forge-settings-row { padding:16px 0; gap:10px; border-top:1px solid var(--forge-settings-line); }
+.forge-settings-v2 .forge-settings-row:first-child { border-top:0; padding-top:0; }
+.forge-settings-v2 .forge-settings-row h3 { font-size:15px; }
+.forge-settings-v2 .forge-settings-row-label { flex:1 1 220px; min-width:min(160px,100%); }
+.forge-settings-v2 .forge-settings-control { min-height:34px; border-radius:9px; }
+.forge-settings-v2 .forge-settings-button, .forge-settings-v2 .forge-settings-segments, .forge-settings-v2 .forge-settings-segment { border-radius:9px; }
+.forge-settings-v2 .forge-settings-button { min-height:34px; }
+.forge-settings-v2 .forge-settings-style-card { padding:12px; border-radius:13px; }
+.forge-settings-v2 .forge-settings-style-grid { gap:10px; }
+@media (forced-colors:none) {
+ .monaco-workbench:not(.hc-black,.hc-light) .forge-settings-v2 .forge-settings-toggle { appearance:none; position:relative; width:42px; height:24px; flex:none; border:1px solid var(--forge-settings-line); background:color-mix(in srgb,var(--vscode-foreground) 23%,var(--vscode-editor-background)); border-radius:20px; margin:0 4px; cursor:pointer; }
+ .monaco-workbench:not(.hc-black,.hc-light) .forge-settings-v2 .forge-settings-toggle::after { content:''; position:absolute; inset:3px auto 3px 3px; width:16px; border-radius:50%; background:var(--vscode-foreground); }
+ .monaco-workbench:not(.hc-black,.hc-light) .forge-settings-v2 .forge-settings-toggle:checked { background:var(--vscode-button-background); }
+ .monaco-workbench:not(.hc-black,.hc-light) .forge-settings-v2 .forge-settings-toggle:checked::after { inset-inline-start:21px; background:var(--vscode-button-foreground); }
+ .monaco-workbench:not(.hc-black,.hc-light) .forge-settings-v2 .forge-settings-toggle:disabled { opacity:.5; cursor:default; }
+}
+.forge-settings-centre.forge-settings-v2.forge-settings-narrow { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); }
+.forge-settings-v2.forge-settings-narrow .forge-settings-sidebar { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:6px 10px; padding:10px 12px; border-inline-end:0; border-bottom:1px solid var(--forge-settings-line); }
+.forge-settings-v2.forge-settings-narrow .forge-settings-masthead { margin:0; }
+.forge-settings-v2.forge-settings-narrow .forge-settings-masthead p { display:none; }
+.forge-settings-v2.forge-settings-narrow .forge-settings-focus { margin:0; }
+.forge-settings-v2.forge-settings-narrow .forge-settings-search { margin:0; }
+.forge-settings-v2.forge-settings-narrow .forge-settings-category-select { display:block; width:100%; min-width:0; }
+.forge-settings-v2.forge-settings-narrow .forge-settings-nav { display:none; }
+.forge-settings-v2.forge-settings-narrow .forge-settings-content { padding:16px 12px; }
+.forge-settings-v2.forge-settings-narrow .forge-settings-body { padding:12px; }
+
+/* Forge Studio 2.0: theme-aware, accessible controls; native high-contrast fallback. */
+.forge-settings-v2 :is(.forge-settings-sidebar,.forge-settings-content) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--vscode-scrollbarSlider-background, #80808080) transparent;
+}
+.forge-settings-v2 :is(.forge-settings-sidebar,.forge-settings-content)::-webkit-scrollbar { width: 9px; height:9px; }
+.forge-settings-v2 :is(.forge-settings-sidebar,.forge-settings-content)::-webkit-scrollbar-track { background:transparent; }
+.forge-settings-v2 :is(.forge-settings-sidebar,.forge-settings-content)::-webkit-scrollbar-thumb { background:var(--vscode-scrollbarSlider-background,#80808080); border:2px solid transparent; background-clip:padding-box; border-radius:8px; }
+.forge-settings-v2 :is(.forge-settings-sidebar,.forge-settings-content)::-webkit-scrollbar-thumb:hover { background:var(--vscode-scrollbarSlider-hoverBackground,#808080b0); background-clip:padding-box; }
+.forge-settings-v2 .forge-settings-body { padding:clamp(10px,2vw,18px); }
+.forge-settings-v2 .forge-studio-mode-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:8px;margin:6px 0 12px; }
+.forge-settings-v2 .forge-studio-mode { display:flex;flex-direction:column;gap:5px;align-items:flex-start;text-align:start;min-width:0;padding:12px;border-radius:11px;background:var(--vscode-editor-background);color:var(--vscode-editor-foreground);border:1px solid var(--forge-settings-line); }
+.forge-settings-v2 .forge-studio-mode[aria-pressed=true] { border-color:var(--vscode-focusBorder);box-shadow:inset 0 0 0 1px var(--vscode-focusBorder);background:var(--vscode-list-activeSelectionBackground);color:var(--vscode-list-activeSelectionForeground); }
+.forge-settings-v2 .forge-studio-mode .forge-settings-muted { color:inherit;font-size:12px; }
+.forge-settings-v2 .forge-studio-mode .codicon { font-size:20px; }
+.forge-settings-v2 .forge-theme-preview { min-height:0;padding:10px;border-radius:14px; }
+.forge-settings-v2 .forge-theme-preview-chrome { align-items:center;min-height:34px;border-radius:9px; }
+.forge-settings-v2 .forge-theme-preview-pane { border-radius:9px;padding:10px; }
+.forge-settings-v2 .forge-studio-preview-terminal { margin-top:7px;border-radius:8px;padding:8px 11px;font-family:monospace;overflow-wrap:anywhere; }
+.forge-settings-v2 .forge-studio-preview-status { margin-top:7px;border-radius:6px;padding:5px 9px;font-size:11px; }
+.forge-settings-v2 .forge-theme-preview-pane pre { font-size:12px;line-height:1.5; }
+.forge-settings-v2 .forge-background-library { border:1px solid var(--forge-settings-line);border-radius:12px;padding:12px; }
+.forge-settings-v2 .forge-background-cards { grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:8px; }
+.forge-settings-v2 .forge-background-card { padding:6px;border-radius:10px; }
+.forge-settings-v2 .forge-background-swatch { height:64px;border-radius:7px; }
+.forge-settings-v2 .forge-studio-filter { width:100%;margin-top:8px; }
+.forge-settings-v2 .forge-studio-gradient-track { position:relative;min-height:30px;border-radius:9px;border:1px solid var(--forge-settings-line);margin:8px 7px 13px; }
+.forge-settings-v2 .forge-studio-gradient-marker { position:absolute;top:50%;width:13px;height:22px;transform:translate(-50%,-50%);border:2px solid white;box-shadow:0 0 0 1px #222;border-radius:5px;pointer-events:none; }
+.forge-settings-v2 .forge-theme-stops { grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr)); }
+.forge-settings-v2 .forge-theme-stop { padding:9px;border-radius:10px;background:var(--vscode-editor-background); }
+.forge-settings-v2 .forge-theme-field { gap:8px; }
+.forge-settings-v2 .forge-theme-range { flex:1;max-width:200px;min-width:60px; }
+.forge-settings-v2 .forge-theme-actions { position:sticky;top:0;z-index:2;background:var(--forge-settings-card,var(--vscode-editor-background));padding:7px 0;border-bottom:1px solid var(--forge-settings-line); }
+.forge-settings-v2 .forge-syntax-preview { margin:0;line-height:1.65;font-size:14px;border-radius:12px; }
+.forge-settings-v2 .forge-syntax-preset-grid { grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); }
+.forge-settings-v2 .forge-studio-preset-code { margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.45;width:100%; }
+.forge-settings-v2 .forge-studio-token-details,.forge-settings-v2 .forge-studio-overrides { border:1px solid var(--forge-settings-line);border-radius:12px;padding:12px; }
+.forge-settings-v2 :is(.forge-studio-token-details,.forge-studio-overrides)>summary { cursor:pointer;font-weight:600; }
+.forge-settings-v2 .forge-studio-token-grid { display:grid;gap:8px;margin-top:10px; }
+.forge-settings-v2 .forge-syntax-role { background:var(--vscode-editor-background);border-radius:10px; }
+.forge-settings-v2 .forge-photo-picker::file-selector-button { padding:8px 12px;border-radius:8px;border:1px solid var(--forge-settings-line);background:var(--vscode-button-secondaryBackground);color:var(--vscode-button-secondaryForeground);font:inherit;cursor:pointer;margin-inline-end:8px; }
+@media (forced-colors:active) { .forge-settings-v2 :is(.forge-settings-sidebar,.forge-settings-content) { scrollbar-color:auto; } }

@@ -1,0 +1,57 @@
+/* Forge-owned toolbar; the workbench still owns window geometry and native traffic lights. */
+.forge-studio-toolbar { display: none; }
+
+.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .part.titlebar > .titlebar-container.forge-studio-toolbar-active {
+	position: relative;
+	container-type: inline-size;
+	--forge-studio-traffic: calc(98px / var(--zoom-factor, 1));
+	--forge-studio-ink: var(--vscode-titleBar-activeForeground, currentColor);
+	--forge-studio-surface: var(--vscode-commandCenter-background, var(--vscode-editorWidget-background));
+	--forge-studio-control-ink: var(--vscode-commandCenter-foreground, var(--forge-studio-ink));
+	--forge-studio-border: color-mix(in srgb, var(--forge-studio-control-ink) 19%, transparent);
+}
+.monaco-workbench.forge-window-chrome .forge-studio-toolbar-active.counter-zoom { --forge-studio-traffic: 98px; }
+.monaco-workbench.forge-window-chrome.fullscreen .forge-studio-toolbar-active { --forge-studio-traffic: 10px; }
+.monaco-workbench.forge-window-chrome .forge-studio-toolbar-active > :is(.titlebar-left, .titlebar-center, .titlebar-right) { display: none !important; }
+.monaco-workbench.forge-window-chrome .forge-studio-toolbar-active > .forge-studio-toolbar {
+	position: absolute; inset-block: 0; inset-inline: var(--forge-studio-traffic) 10px;
+	display: flex; align-items: center; gap: 8px; min-width: 0; z-index: 2;
+	pointer-events: none; -webkit-app-region: drag;
+	font: 500 13px/1.2 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+	color: var(--forge-studio-ink);
+}
+.forge-studio-main { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; }
+.forge-studio-brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; letter-spacing: -.5px; white-space: nowrap; }
+.forge-studio-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; font: italic 900 22px/1 system-ui; color: var(--forge-control-selected-ink); background: var(--forge-control-selected); box-shadow: inset 0 1px 0 #ffffff22; }
+.forge-studio-button { appearance: none; box-sizing: border-box; border: 1px solid var(--forge-studio-border); border-radius: 10px; background: var(--forge-studio-surface); color: var(--forge-studio-control-ink); min-height: 32px; min-width: 32px; padding: 5px 9px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; font: inherit; pointer-events: auto; -webkit-app-region: no-drag; cursor: pointer; }
+.forge-studio-button:hover { background: var(--vscode-commandCenter-activeBackground, var(--forge-studio-surface)); color: var(--vscode-commandCenter-activeForeground, var(--forge-studio-control-ink)); }
+.forge-studio-button:active, .forge-studio-button[aria-pressed="true"] { background: var(--forge-control-selected); color: var(--forge-control-selected-ink); }
+.forge-studio-button:focus-visible { outline: 2px solid var(--forge-control-focus, var(--vscode-focusBorder)); outline-offset: 2px; }
+.forge-studio-button svg { width: 17px; height: 17px; flex: 0 0 17px; }
+.forge-studio-project { max-width: 210px; min-width: 44px; flex: 0 1 auto; }
+.forge-studio-project-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.forge-studio-project svg:last-child { width: 12px; flex-basis: 12px; }
+.forge-studio-group { display: flex; align-items: center; border: 1px solid var(--forge-studio-border); border-radius: 10px; background: var(--forge-studio-surface); padding: 2px; gap: 2px; }
+.forge-studio-group .forge-studio-button { min-height: 27px; min-width: 29px; padding: 4px 6px; border: 0; border-radius: 7px; background: transparent; }
+.forge-studio-group .forge-studio-button:is(:hover, [aria-pressed="true"]) { background: var(--forge-control-selected); color: var(--forge-control-selected-ink); }
+.forge-studio-search { flex: 1 1 250px; min-width: 42px; max-width: 460px; justify-content: flex-start; overflow: hidden; margin-inline: auto; }
+.forge-studio-search .forge-studio-button-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.forge-studio-search kbd { margin-inline-start: auto; font: inherit; font-size: 11px; border: 1px solid var(--forge-studio-border); padding: 2px 4px; border-radius: 4px; }
+.forge-studio-more { flex-shrink: 0; }
+.monaco-workbench.forge-window-chrome .forge-studio-toolbar-active.forge-studio-tools-visible > .forge-studio-toolbar { inset-inline-end: auto; }
+.forge-studio-tools-visible .forge-studio-main { display: none; }
+.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .part.titlebar > .forge-studio-toolbar-active.forge-studio-tools-visible > .titlebar-right { display: flex !important; position: absolute; inset-block: 0; inset-inline: calc(var(--forge-studio-traffic) + 164px) 10px; width: auto; min-width: 0; max-width: none; z-index: 3; }
+@container (max-width: 1080px) {
+	.forge-studio-brand > span:last-child, .forge-studio-history { display: none; }
+	.forge-studio-main { gap: 6px; }
+	.forge-studio-run .forge-studio-button-text, .forge-studio-git .forge-studio-button-text { display: none; }
+	.forge-studio-project { max-width: 155px; }
+}
+@container (max-width: 760px) {
+	.forge-studio-brand, .forge-studio-run, .forge-studio-git, .forge-studio-views, .forge-studio-search kbd { display: none; }
+	.forge-studio-project { max-width: 125px; }
+}
+@container (max-width: 470px) {
+	.forge-studio-project-name, .forge-studio-search .forge-studio-button-text, .forge-studio-settings { display: none; }
+	.forge-studio-search { flex: 0 0 36px; margin-inline: auto; }
+}

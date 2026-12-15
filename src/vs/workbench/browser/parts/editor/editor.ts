@@ -11,6 +11,7 @@ import { IDisposable } from '../../../../base/common/lifecycle.js';
 import { Dimension } from '../../../../base/browser/dom.js';
 import { Event } from '../../../../base/common/event.js';
 import { IConfigurationChangeEvent, IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
+import { getForgeCompactLayout } from '../../../common/forgeAppearance.js';
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
 import { ISerializableView } from '../../../../base/browser/ui/grid/grid.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
@@ -84,7 +85,7 @@ export const DEFAULT_EDITOR_PART_OPTIONS: IEditorPartOptions = {
 };
 
 export function impactsEditorPartOptions(event: IConfigurationChangeEvent): boolean {
-	return event.affectsConfiguration('workbench.editor') || event.affectsConfiguration('workbench.iconTheme') || event.affectsConfiguration('window.density');
+	return event.affectsConfiguration('workbench.editor') || event.affectsConfiguration('workbench.iconTheme') || event.affectsConfiguration('window.density') || event.affectsConfiguration('forge.appearance.theme') || event.affectsConfiguration('forge.appearance.interfaceStyle');
 }
 
 export function getEditorPartOptions(configurationService: IConfigurationService, themeService: IThemeService): IEditorPartOptions {
@@ -116,6 +117,11 @@ export function getEditorPartOptions(configurationService: IConfigurationService
 	const windowConfig = configurationService.getValue<IWindowsConfiguration>();
 	if (windowConfig?.window?.density?.editorTabHeight) {
 		options.tabHeight = windowConfig.window.density.editorTabHeight;
+	}
+
+	// Compact Forge uses the existing compact tab layout; never shrink code text.
+	if (getForgeCompactLayout(configurationService) === true) {
+		options.tabHeight = 'compact';
 	}
 
 	return validateEditorPartOptions(options);
@@ -561,3 +567,5 @@ export interface IInternalMoveCopyOptions extends IInternalEditorOpenOptions {
 	 */
 	readonly keepCopy?: boolean;
 }
+
+// Forge Editor and Density V2

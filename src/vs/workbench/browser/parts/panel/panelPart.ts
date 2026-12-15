@@ -4,6 +4,8 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/panelpart.css';
+import { createForgeDockButton, createForgeDockSegment, forgeDockViews } from '../forgeStudioDock.js';
+import { forgeWindowChromeClass } from '../../../common/forgeAppearance.js';
 import { localize } from '../../../../nls.js';
 import { IAction, Separator, SubmenuAction, toAction } from '../../../../base/common/actions.js';
 import { ActionsOrientation } from '../../../../base/browser/ui/actionbar/actionbar.js';
@@ -18,7 +20,7 @@ import { IThemeService } from '../../../../platform/theme/common/themeService.js
 import { PANEL_BACKGROUND, PANEL_BORDER, PANEL_TITLE_BORDER, PANEL_ACTIVE_TITLE_FOREGROUND, PANEL_INACTIVE_TITLE_FOREGROUND, PANEL_ACTIVE_TITLE_BORDER, PANEL_DRAG_AND_DROP_BORDER, PANEL_TITLE_BADGE_BACKGROUND, PANEL_TITLE_BADGE_FOREGROUND } from '../../../common/theme.js';
 import { contrastBorder } from '../../../../platform/theme/common/colorRegistry.js';
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
-import { Dimension } from '../../../../base/browser/dom.js';
+import { addDisposableListener, Dimension, prepend } from '../../../../base/browser/dom.js';
 import { IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
 import { assertReturnsDefined } from '../../../../base/common/types.js';
 import { IExtensionService } from '../../../services/extensions/common/extensions.js';
@@ -34,6 +36,22 @@ import { IConfigurationService } from '../../../../platform/configuration/common
 import { Extensions } from '../../panecomposite.js';
 
 export class PanelPart extends AbstractPaneCompositePart {
+	private forgeDock: HTMLElement | undefined;
+	private forgeDockSegments: HTMLButtonElement[] = [];
+	private forgeDockManageTabs = false;
+
+	private syncForgeDock(): void {
+		if (!this.forgeDock) { return; }
+		const available = new Set(this.getPaneCompositeIds());
+		const active = this.getActivePaneComposite()?.getId();
+		for (const button of this.forgeDockSegments) {
+			const id = button.dataset.viewId;
+			button.hidden = !id || (!available.has(id) && id !== active);
+			button.setAttribute('aria-pressed', String(id === active));
+		}
+	}
+
+	private forgeDockActive = this.layoutService.mainContainer.classList.contains(forgeWindowChromeClass);
 
 	//#region IView
 
@@ -46,6 +64,53 @@ export class PanelPart extends AbstractPaneCompositePart {
 		// Don't worry about titlebar or statusbar visibility
 		// The difference is minimal and keeps this function clean
 		return this.layoutService.mainContainerDimension.height * 0.4;
+	}
+
+	protected override createTitleArea(parent: HTMLElement): HTMLElement | undefined {
+		const title = super.createTitleArea(parent);
+		if (!title) {
+			return title;
+		}
+		const dock = this.forgeDock = title.ownerDocument.createElement('div');
+		dock.className = 'forge-studio-dock-v2';
+		dock.setAttribute('role', 'group');
+		dock.setAttribute('aria-label', localize('forge.dock.group', "Development Console"));
+		const switcher = createForgeDockButton(title.ownerDocument,
+			localize('forge.console.label', "Console"), localize('forge.console.switcher', "All Console Views and Panel Management"));
+		switcher.classList.add('forge-console-switcher');
+		dock.append(switcher);
+		const segments = title.ownerDocument.createElement('div');
+		segments.className = 'forge-dock-segments';
+		for (const view of forgeDockViews) {
+			const button = createForgeDockSegment(title.ownerDocument, view);
+			this.forgeDockSegments.push(button);
+			segments.append(button);
+			this._register(addDisposableListener(button, 'click', () => { void this.openPaneComposite(view.id, true); }));
+		}
+		dock.append(segments);
+		prepend(title, dock);
+		this._register(addDisposableListener(switcher, 'click', () => this.contextMenuService.showContextMenu({
+			getAnchor: () => switcher,
+			getActions: () => [
+				...this.getPaneComposites().map(view => toAction({
+					id: view.id, label: view.name, checked: this.getActivePaneComposite()?.getId() === view.id,
+					run: () => this.openPaneComposite(view.id, true),
+				})),
+				new Separator(),
+				toAction({ id: 'forge.console.manageTabs', label: localize('forge.console.manageTabs', "Manage Original Panel Tabs"), checked: this.forgeDockManageTabs, run: () => {
+					this.forgeDockManageTabs = !this.forgeDockManageTabs;
+					dock.classList.toggle('forge-dock-manage-tabs', this.forgeDockManageTabs);
+					this.relayout();
+				} }),
+			],
+		})));
+		this._register(this.onDidPaneCompositeOpen(() => this.syncForgeDock()));
+		this._register(this.onDidPaneCompositeClose(() => this.syncForgeDock()));
+		return title;
+	}
+
+	protected override getToolbarWidth(): number {
+		return super.getToolbarWidth() + (this.forgeDock?.offsetWidth ?? 0);
 	}
 
 	get preferredWidth(): number | undefined {
@@ -85,7 +150,7 @@ export class PanelPart extends AbstractPaneCompositePart {
 	) {
 		super(
 			Parts.PANEL_PART,
-			{ hasTitle: true, trailingSeparator: true },
+			{ hasTitle: true, trailingSeparator: true, titleHeight: () => layoutService.mainContainer.classList.contains(forgeWindowChromeClass) ? (layoutService.isModernUICompact() ? 36 : 44) : undefined },
 			PanelPart.activePanelSettingsKey,
 			ActivePanelContext.bindTo(contextKeyService),
 			PanelFocusContext.bindTo(contextKeyService),
@@ -122,6 +187,14 @@ export class PanelPart extends AbstractPaneCompositePart {
 		super.updateStyles();
 
 		const container = assertReturnsDefined(this.getContainer());
+		const forgeDockActive = this.layoutService.mainContainer.classList.contains(forgeWindowChromeClass);
+		if (forgeDockActive !== this.forgeDockActive) {
+			this.forgeDockActive = forgeDockActive;
+			if (this.titleArea) {
+				this.updateCompositeBar(true);
+				this.relayout();
+			}
+		}
 		container.style.backgroundColor = this.getColor(PANEL_BACKGROUND) || '';
 		const borderColor = this.getColor(PANEL_BORDER) || this.getColor(contrastBorder) || '';
 		container.style.borderLeftColor = borderColor;
@@ -136,6 +209,8 @@ export class PanelPart extends AbstractPaneCompositePart {
 	protected getCompositeBarOptions(): IPaneCompositeBarOptions {
 		return {
 			partContainerClass: 'panel',
+			forgeNavigation: this.forgeDockActive,
+			ariaLabel: localize('forge.console.views', "Development Console Views"),
 			pinnedViewContainersKey: 'workbench.panel.pinnedPanels',
 			placeholderViewContainersKey: 'workbench.panel.placeholderPanels',
 			viewContainersWorkspaceStateKey: 'workbench.panel.viewContainersWorkspaceState',
@@ -207,7 +282,17 @@ export class PanelPart extends AbstractPaneCompositePart {
 		}
 
 		// Layout contents
+		this.syncForgeDock();
 		super.layout(dimensions.width, dimensions.height, top, left);
+	}
+
+	protected override focusCompositeBar(): void {
+		if (this.forgeDock?.offsetWidth && !this.forgeDockManageTabs) {
+			const active = this.forgeDockSegments.find(button => !button.hidden && button.getAttribute('aria-pressed') === 'true' && button.offsetWidth > 0);
+			(active ?? this.forgeDock.querySelector('button'))?.focus();
+			return;
+		}
+		super.focusCompositeBar();
 	}
 
 	protected override shouldShowCompositeBar(): boolean {

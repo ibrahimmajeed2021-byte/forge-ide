@@ -3,7 +3,8 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-.forge-titlebar-brand {
+.forge-titlebar-brand,
+.forge-project-switcher {
 	display: none;
 }
 
@@ -26,7 +27,7 @@
 
 	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .part.titlebar:has(> .forge-titlebar-layout) {
 		container-type: inline-size;
-		--forge-toolbar-block-size: max(var(--vscode-spacing-size280), 1.55em);
+		--forge-toolbar-block-size: max(32px, 1.55em);
 		--forge-toolbar-rail-min: calc(2 * var(--vscode-spacing-size240) + var(--vscode-spacing-size80));
 		/* The traffic lights are laid out by Electron in screen coordinates. */
 		--forge-traffic-light-clearance: calc(88px / var(--zoom-factor, 1));
@@ -35,7 +36,7 @@
 	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .part.titlebar > .titlebar-container.forge-titlebar-layout {
 		--forge-toolbar-lane-min: var(--forge-toolbar-rail-min);
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, min(48%, 36rem)) minmax(var(--forge-toolbar-lane-min), 1fr);
+		grid-template-columns: minmax(0, 1fr) minmax(0, min(38%, 30rem)) minmax(var(--forge-toolbar-lane-min), 1fr);
 		column-gap: var(--forge-control-inset);
 		padding-inline: var(--forge-control-inset);
 
@@ -73,6 +74,11 @@
 
 		> .titlebar-left {
 			grid-column: 1;
+			gap: var(--forge-control-inset);
+
+			&:has(.forge-project-switcher) .forge-titlebar-wordmark {
+				display: none;
+			}
 		}
 
 		> .titlebar-center {
@@ -112,7 +118,6 @@
 				height: min(100%, var(--forge-toolbar-block-size));
 				align-items: center;
 				border-radius: var(--forge-control-radius);
-				box-shadow: inset 0 0 0 var(--vscode-strokeThickness) var(--vscode-commandCenter-border);
 
 				> .monaco-toolbar {
 					min-width: 0;
@@ -158,7 +163,51 @@
 		.forge-titlebar-mark {
 			inline-size: var(--vscode-spacing-size200);
 			block-size: var(--vscode-spacing-size200);
-			background: url('../../../media/code-icon.svg') center / contain no-repeat;
+			background-color: currentColor;
+			mask: url('../../../media/forge-symbols/mark.svg') center / contain no-repeat;
+		}
+
+		.forge-project-switcher {
+			-webkit-app-region: no-drag;
+			display: flex;
+			align-items: center;
+			inline-size: max-content;
+			min-inline-size: 0;
+			max-inline-size: 100%;
+			max-block-size: 100%;
+			gap: var(--vscode-spacing-size60);
+			padding: var(--vscode-spacing-size20) var(--forge-control-inset);
+			border: 0;
+			border-radius: var(--forge-control-radius);
+			background: var(--vscode-commandCenter-background);
+			color: var(--vscode-commandCenter-foreground);
+			font: inherit;
+			font-weight: var(--forge-label-weight);
+
+			&:is(:hover, [aria-expanded="true"]) {
+				background: var(--vscode-commandCenter-activeBackground);
+				color: var(--vscode-commandCenter-activeForeground);
+			}
+
+			&:focus-visible {
+				outline: var(--vscode-strokeThickness) solid currentColor;
+				outline-offset: calc(-1 * var(--vscode-strokeThickness));
+			}
+		}
+
+		.forge-project-name {
+			min-inline-size: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		.forge-project-disclosure {
+			inline-size: var(--vscode-spacing-size120);
+			block-size: var(--vscode-spacing-size120);
+			flex: none;
+			background-color: currentColor;
+			mask: url('../../../media/forge-symbols/disclosure.svg') center / contain no-repeat;
 		}
 
 		.command-center {
@@ -168,6 +217,30 @@
 			> .monaco-toolbar > .monaco-action-bar > .actions-container {
 				gap: 0;
 				justify-content: center;
+
+				> .action-item > .action-label:is(.codicon-arrow-left, .codicon-arrow-right) {
+					color: var(--vscode-titleBar-activeForeground);
+					border-radius: var(--forge-control-radius);
+				}
+
+				> .action-item:not(.disabled) > .action-label:is(.codicon-arrow-left, .codicon-arrow-right):not([aria-disabled="true"]) {
+					opacity: 1;
+
+					&:hover {
+						background-color: var(--vscode-commandCenter-activeBackground);
+						color: var(--vscode-commandCenter-activeForeground);
+					}
+
+					&:focus-visible {
+						outline: var(--vscode-strokeThickness) solid currentColor;
+						outline-offset: calc(-1 * var(--vscode-strokeThickness));
+					}
+				}
+
+				> .action-item.disabled > .action-label:is(.codicon-arrow-left, .codicon-arrow-right),
+				> .action-item > .action-label:is(.codicon-arrow-left, .codicon-arrow-right)[aria-disabled="true"] {
+					opacity: var(--forge-control-disabled-opacity);
+				}
 			}
 
 			.action-item.command-center-center {
@@ -212,7 +285,7 @@
 
 	@container (width < 700px) {
 		.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .part.titlebar > .titlebar-container.forge-titlebar-layout {
-			grid-template-columns: max-content minmax(0, 1fr) minmax(var(--forge-toolbar-lane-min), 27%);
+			grid-template-columns: minmax(112px, 28%) minmax(0, 1fr) minmax(var(--forge-toolbar-lane-min), 27%);
 			column-gap: var(--vscode-spacing-size40);
 
 			.forge-titlebar-wordmark {
@@ -223,11 +296,293 @@
 
 	@container (width < 440px) {
 		.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .part.titlebar > .titlebar-container.forge-titlebar-layout {
-			grid-template-columns: max-content minmax(0, 1fr) var(--forge-toolbar-lane-min);
+			grid-template-columns: minmax(0, max-content) minmax(0, 1fr) var(--forge-toolbar-lane-min);
 
 			.forge-titlebar-brand {
 				display: none;
 			}
+
+			.forge-project-name {
+				position: absolute;
+				clip-path: inset(50%);
+			}
+
+			.forge-project-switcher::before {
+				content: '';
+				inline-size: var(--vscode-spacing-size160);
+				block-size: var(--vscode-spacing-size160);
+				background: currentColor;
+				mask: url('../../../media/forge-symbols/mark.svg') center / contain no-repeat;
+			}
 		}
 	}
+}
+
+/* Unified Forge toolbar: live project menu, search and action groups. */
+@media (forced-colors: none) {
+	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .part.titlebar > .titlebar-container.forge-titlebar-layout {
+		--forge-toolbar-block-size: var(--forge-toolbar-height, 34px);
+		align-items: center;
+		.forge-titlebar-mark {
+			inline-size: 24px;
+			block-size: 24px;
+		}
+		.forge-project-switcher {
+			min-block-size: min(var(--forge-toolbar-block-size), 100%);
+			padding-inline: 10px;
+			border-radius: var(--forge-pill-radius);
+			box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
+		}
+		.forge-project-symbol {
+			flex: 0 0 16px;
+			inline-size: 16px;
+			block-size: 16px;
+			background: currentColor;
+			mask: url('../../../media/forge-symbols/explorer.svg') center / contain no-repeat;
+		}
+		.command-center .action-item.command-center-center {
+			border-radius: var(--forge-pill-radius);
+			box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 16%, transparent);
+		}
+		> .titlebar-right > .action-toolbar-container {
+			border-radius: var(--forge-pill-radius);
+			background: color-mix(in srgb, var(--vscode-titleBar-activeForeground) 7%, transparent);
+			box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vscode-titleBar-activeForeground) 14%, transparent);
+		}
+		> .titlebar-right .action-toolbar-container .action-label { border-radius: var(--forge-component-radius); }
+	}
+	@container (width < 440px) {
+		.monaco-workbench.forge-window-chrome .forge-titlebar-layout .forge-project-symbol { display: none; }
+	}
+}
+
+/* Forge's unified toolbar: keep native caption controls and live commands. */
+@media (forced-colors: none) {
+ .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .part.titlebar > .forge-titlebar-layout {
+  .forge-titlebar-brand .forge-titlebar-mark {
+   box-sizing: content-box;
+   inline-size: 22px;
+   block-size: 22px;
+  }
+  .forge-project-switcher {
+   border-radius: var(--forge-component-radius);
+   background-color: var(--vscode-commandCenter-background);
+   color: var(--vscode-commandCenter-foreground);
+   &:hover, &[aria-expanded="true"] {
+    background: var(--vscode-commandCenter-activeBackground);
+    color: var(--vscode-commandCenter-activeForeground);
+   }
+  }
+  .command-center .action-item.command-center-center {
+   border-radius: var(--forge-pill-radius);
+   border: 1px solid color-mix(in srgb, var(--vscode-commandCenter-foreground) 20%, transparent);
+  }
+  .command-center .search-label { font-weight: 500; }
+ }
+}
+
+/* Forge Menus and Dialogs V2 */
+/* Decorations are hidden in Classic, high contrast and forced-colour modes. */
+.forge-dialog-brand, .forge-notification-mark { display: none; }
+@media (forced-colors: none) {
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) {
+    /* Opaque, theme-derived surfaces: avoid expensive backdrop filters. */
+    --forge-popup-radius: 14px;
+    --forge-popup-shadow: var(--vscode-shadow-lg, 0 8px 28px rgba(0, 0, 0, .24));
+  }
+  /* In-workbench context menus. Do not clip submenus or change key handling. */
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .monaco-menu-container {
+    border-radius: var(--forge-popup-radius);
+    box-shadow: var(--forge-popup-shadow);
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .monaco-menu .monaco-action-bar.vertical {
+    border-radius: var(--forge-popup-radius);
+    padding-block: 5px;
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .monaco-menu .action-menu-item {
+    border-radius: 7px;
+    font-weight: 500;
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .monaco-menu .action-label:not(.separator) {
+    border-radius: 7px;
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .monaco-menu .keybinding {
+    font-variant-numeric: tabular-nums;
+    font-size: .92em;
+  }
+  /* Hover content: preserve markdown, interactive links, scrolling and sizing. */
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .monaco-hover {
+    border-radius: 11px;
+    box-shadow: var(--forge-popup-shadow);
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .monaco-hover .hover-contents:not(.html-hover-contents) {
+    padding: 8px 11px;
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .monaco-hover code {
+    border-radius: 5px;
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .monaco-hover .hover-row.status-bar {
+    border-top: 1px solid var(--vscode-editorHoverWidget-border, transparent);
+  }
+  /* Custom select menus keep their virtual row heights. */
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .monaco-select-box-dropdown-container {
+    border-radius: 11px;
+    box-shadow: var(--forge-popup-shadow);
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .monaco-select-box-dropdown-container .monaco-list-row:not(.option-separator) {
+    border-radius: 6px;
+  }
+  /* Forge dialog header sits in the existing toolbar row. */
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .monaco-dialog-box {
+    box-sizing: border-box;
+    min-width: min(440px, calc(100vw - 40px));
+    max-width: min(660px, 90vw);
+    padding: 12px;
+    border-radius: 17px;
+    box-shadow: var(--vscode-shadow-xl, 0 14px 44px rgba(0, 0, 0, .32));
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .monaco-dialog-box.align-vertical {
+    min-width: min(350px, calc(100vw - 40px));
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .monaco-dialog-box .dialog-toolbar-row {
+    position: static;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: auto;
+    min-height: 29px;
+    flex: 0 0 auto;
+    padding: 0 3px 8px;
+    border-bottom: 1px solid var(--vscode-editorWidget-border, transparent);
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .forge-dialog-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    color: inherit;
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .forge-dialog-brand::before {
+    content: 'F';
+    display: grid;
+    place-items: center;
+    width: 19px;
+    height: 19px;
+    border-radius: 6px;
+    background: var(--vscode-button-background);
+    color: var(--vscode-button-foreground);
+    font-weight: 800;
+    font-style: italic;
+    font-size: 13px;
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .monaco-dialog-box .dialog-message-row {
+    padding-top: 13px;
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .monaco-dialog-box .dialog-message-row .dialog-message-container .dialog-message {
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.4;
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .monaco-dialog-box > .dialog-buttons-row > .dialog-buttons > .monaco-button {
+    border-radius: 8px;
+    min-height: 30px;
+    padding: 5px 12px;
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .monaco-dialog-box:not(.align-vertical) > .dialog-buttons-row > .dialog-buttons {
+    margin-left: 0;
+    flex-wrap: wrap;
+  }
+  /* Notification Centre and toasts; leave severity colours and list geometry intact. */
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) > .notifications-center {
+    border-radius: 15px;
+    box-shadow: var(--forge-popup-shadow);
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) > .notifications-center > .notifications-center-header {
+    gap: 8px;
+    padding-inline: 10px 7px;
+    border-bottom: 1px solid var(--vscode-notifications-border, transparent);
+    box-sizing: border-box;
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .forge-notification-mark {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    flex: 0 0 22px;
+    background: var(--vscode-button-background);
+    color: var(--vscode-button-foreground);
+    font-weight: 800;
+    font-style: italic;
+    font-size: 15px;
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) > .notifications-center > .notifications-center-header > .notifications-center-header-title {
+    text-transform: none;
+    font-size: 13px;
+    font-weight: 650;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) > .notifications-toasts .notifications-list-container,
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) > .notifications-toasts .notification-toast-container > .notification-toast,
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) > .notifications-toasts .notification-toast .monaco-scrollable-element,
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) > .notifications-toasts .notification-toast .monaco-list-row {
+    border-radius: 13px;
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) > .notifications-toasts .notifications-list-container {
+    box-shadow: var(--forge-popup-shadow);
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .notifications-list-container .notification-list-item-buttons-container > .monaco-button {
+    border-radius: 7px;
+  }
+  /* Clear the taller Forge status bar without changing top-right placement. */
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light, .nostatusbar) > .notifications-center:not(.top-right) { bottom: 40px; }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light, .nostatusbar) > .notifications-toasts:not(.top-right) { bottom: 36px; }
+  /* Marketplace: use the existing measured header and 96px virtual rows. */
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .extensions-viewlet > .header > .forge-marketplace-nav {
+    padding-block: 5px 4px;
+    gap: 4px;
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .extensions-viewlet .forge-store-card .footer .extension-action.label:not(.dropdown) {
+    line-height: 20px;
+    padding-inline: 8px;
+    font-weight: 600;
+  }
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .extensions-viewlet .forge-store-card .footer .action-item.action-dropdown-item.empty > .extension-action,
+  .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .extensions-viewlet .forge-store-card .footer .action-item:not(.action-dropdown-item) > .extension-action.label {
+    border-radius: 7px;
+  }
+}
+
+
+/* Forge Editor and Density V2: retain editor measured geometry and all keyboard behavior. */
+@media (forced-colors: none) {
+ .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) :is(.editor-widget.suggest-widget, .workbench-suggest-widget, .editor-widget.find-widget, .parameter-hints-widget) {
+  border-radius: 12px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, .22);
+ }
+ .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .suggest-widget .monaco-list-row:not(.separator) {
+  border-radius: 6px;
+ }
+ .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .suggest-widget .monaco-list-row.focused {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+ }
+ .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .suggest-widget .monaco-list-row .icon-label .label-name { font-weight: 550; }
+ .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .suggest-widget .status-bar {
+  background: var(--vscode-editorHoverWidget-statusBarBackground, var(--vscode-editorWidget-background));
+  border-top: 1px solid var(--vscode-editorWidget-border, transparent);
+ }
+ .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .editor-widget.find-widget .monaco-inputbox { border-radius: 7px; }
+ .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .editor-widget.find-widget .codicon { border-radius: 5px; }
+ .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .minimap-slider .minimap-slider-horizontal { border-radius: 4px; }
+ .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .monaco-editor .scrollbar > .slider { border-radius: 5px; }
+ .monaco-workbench.forge-window-chrome.modern-ui-compact:not(.hc-black, .hc-light) .forge-settings-centre .forge-settings-content { padding: clamp(12px, 2vw, 24px); }
+ .monaco-workbench.forge-window-chrome.modern-ui-compact:not(.hc-black, .hc-light) .forge-settings-centre .forge-settings-sidebar { padding: 10px 8px; }
+ .monaco-workbench.forge-window-chrome.modern-ui-compact:not(.hc-black, .hc-light) .forge-settings-centre .forge-settings-row { gap: 8px; padding-block: 9px; }
+ .monaco-workbench.forge-window-chrome.modern-ui-compact:not(.hc-black, .hc-light) .forge-settings-centre .forge-settings-nav-item { padding: 5px 7px; min-height: 28px; }
+ .monaco-workbench.forge-window-chrome.modern-ui-compact:not(.hc-black, .hc-light) .forge-settings-centre .forge-settings-style-grid { gap: 6px; margin-block: 8px 12px; }
 }

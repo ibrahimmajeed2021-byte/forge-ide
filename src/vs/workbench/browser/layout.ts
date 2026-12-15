@@ -32,7 +32,7 @@ import { IStatusbarService } from '../services/statusbar/browser/statusbar.js';
 import { IFileService } from '../../platform/files/common/files.js';
 import { isCodeEditor } from '../../editor/browser/editorBrowser.js';
 import { coalesce } from '../../base/common/arrays.js';
-import { forgeWindowChromeClass } from '../common/forgeAppearance.js';
+import { forgeWindowChromeClass, getForgeCompactLayout } from '../common/forgeAppearance.js';
 import { assertReturnsDefined } from '../../base/common/types.js';
 import { INotificationService, NotificationsFilter } from '../../platform/notification/common/notification.js';
 import { IThemeService } from '../../platform/theme/common/themeService.js';
@@ -415,6 +415,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		};
 		updatePanelSpacing();
 		this._register(sizeService.onDidChangeSizes(updatePanelSpacing));
+		this._register(this.themeService.onDidColorThemeChange(updatePanelSpacing));
 
 		// Parts
 		this.editorService = accessor.get(IEditorService);
@@ -543,7 +544,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			}
 
 			// Modern UI Update (floating panels presentation)
-			if (e.affectsConfiguration(LayoutSettings.MODERN_UI) || e.affectsConfiguration(LayoutSettings.MODERN_UI_DENSITY)) {
+			if (e.affectsConfiguration(LayoutSettings.MODERN_UI) || e.affectsConfiguration(LayoutSettings.MODERN_UI_DENSITY) || e.affectsConfiguration('forge.appearance.theme') || e.affectsConfiguration('forge.appearance.interfaceStyle')) {
 				this.updateFloatingPanels();
 			}
 
@@ -738,7 +739,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	}
 
 	isModernUICompact(): boolean {
-		return this.isFloatingPanelsEnabled() && this.configurationService.getValue<ModernUIDensity>(LayoutSettings.MODERN_UI_DENSITY) === ModernUIDensity.Compact;
+		return this.isFloatingPanelsEnabled() && (getForgeCompactLayout(this.configurationService) ?? (this.configurationService.getValue<ModernUIDensity>(LayoutSettings.MODERN_UI_DENSITY) === ModernUIDensity.Compact));
 	}
 
 	getPanelSpacing(): number {
@@ -4356,3 +4357,5 @@ export class LayoutStateModel extends Disposable {
 }
 
 //#endregion
+
+// Forge Editor and Density V2

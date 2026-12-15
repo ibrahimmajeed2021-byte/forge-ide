@@ -1,0 +1,38 @@
+/* A Forge-owned search masthead. All actual picker input, result and keyboard services stay intact. */
+.forge-command-centre-header { display: none; }
+@media (forced-colors: none) {
+ .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .quick-input-widget.forge-command-centre:not(.quick-input-widget-overlay, .hidden-input) {
+  border-radius: 17px;
+  box-shadow: 0 18px 54px #00000042, 0 1px 4px #00000021;
+  outline: 1px solid color-mix(in srgb, var(--vscode-quickInput-foreground, currentColor) 17%, transparent);
+  --forge-search-ink: var(--vscode-quickInput-foreground, var(--vscode-foreground));
+  --forge-search-surface: var(--modern-ui-solid-quick-input-background, var(--vscode-quickInput-background));
+  --forge-search-edge: color-mix(in srgb, var(--forge-search-ink) 17%, transparent);
+ }
+ .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .forge-command-centre:not(.hidden-input, .quick-input-widget-overlay) > .forge-command-centre-header {
+  display: block; padding: 14px 14px 5px;
+  color: var(--forge-search-ink);
+  font: 500 13px/1.35 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+ }
+ .forge-command-masthead { display: flex; align-items: center; gap: 9px; min-width: 0; margin-bottom: 11px; }
+ .forge-command-mark { display: grid; place-items: center; width: 27px; height: 27px; flex: none; border-radius: 8px; font: italic 800 19px/1 system-ui; color: var(--forge-control-selected-ink, var(--forge-search-ink)); background: var(--forge-control-selected, var(--forge-search-surface)); }
+ .forge-command-heading { font-size: 15px; font-weight: 650; letter-spacing: -.3px; }
+ .forge-command-hint { margin-inline-start: auto; font-size: 11px; color: var(--forge-search-ink); text-align: end; }
+ .forge-command-modes { display: flex; flex-wrap: wrap; gap: 3px; padding: 4px; border: 1px solid var(--forge-search-edge); border-radius: 12px; background: color-mix(in srgb, var(--forge-search-surface) 88%, var(--forge-search-ink)); }
+ .forge-command-mode { appearance: none; border: 0; border-radius: 8px; background: transparent; color: var(--forge-search-ink); flex: 1 1 auto; min-width: 30px; min-height: 30px; display: flex; justify-content: center; align-items: center; gap: 6px; padding: 5px 8px; white-space: nowrap; font: inherit; cursor: pointer; }
+ .forge-command-mode svg { width: 16px; height: 16px; flex: none; }
+ .forge-command-mode[aria-pressed="true"] { background: var(--forge-control-selected); color: var(--forge-control-selected-ink); font-weight: 650; }
+ .forge-command-mode:not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--forge-search-surface) 78%, var(--forge-search-ink)); }
+ .forge-command-mode:focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: -2px; }
+ .forge-command-mode:disabled { opacity: .55; cursor: default; }
+ .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .forge-command-centre:not(.hidden-input, .quick-input-widget-overlay) .quick-input-filter .monaco-inputbox { border-radius: 10px; }
+ .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .forge-command-centre:not(.hidden-input, .quick-input-widget-overlay) .quick-input-list .monaco-list-row { border-radius: 7px; }
+ @media (max-width: 760px) {
+  .forge-command-hint { display: none; }
+  .forge-command-mode { padding-inline: 5px; }
+  .forge-command-mode > span { display: none; }
+ }
+ /* Browser menus only. Native macOS menus are deliberately untouched. */
+ .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .monaco-menu .monaco-action-bar.vertical { border-radius: 12px; }
+ .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .monaco-menu .action-label { border-radius: 7px; }
+}

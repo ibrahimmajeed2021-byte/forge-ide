@@ -23,7 +23,8 @@ import { mainWindow } from '../../../../../base/browser/window.js';
 import { IManagedHoverOptions } from '../../../../../base/browser/ui/hover/hover.js';
 import { $ } from '../../../../../base/browser/dom.js';
 import { StatusbarEntryItem } from '../../../../browser/parts/statusbar/statusbarItem.js';
-import { ShowTooltipCommand } from '../../../../services/statusbar/browser/statusbar.js';
+import { ShowTooltipCommand, StatusbarAlignment } from '../../../../services/statusbar/browser/statusbar.js';
+import { forgeWindowChromeClass } from '../../../../common/forgeAppearance.js';
 
 suite('StatusbarPart', () => {
 	const store = ensureNoDisposablesAreLeakedInTestSuite();
@@ -86,7 +87,9 @@ suite('StatusbarPart', () => {
 	function createFocusTestPart(hostService: TestHostService, windowHasFocus: boolean, configurationService = new TestConfigurationService()): { part: TestMainStatusbarPart; container: HTMLElement } {
 		const instantiationService = store.add(new TestInstantiationService());
 		instantiationService.stub(IConfigurationService, configurationService);
-		instantiationService.stub(IHoverService, new class extends mock<IHoverService>() { });
+		instantiationService.stub(IHoverService, {
+			setupManagedHover: () => ({ dispose() { }, show() { }, hide() { }, update() { } }),
+		});
 		const part = store.add(new TestMainStatusbarPart(
 			instantiationService,
 			new TestThemeService(new TestColorTheme({
@@ -106,6 +109,28 @@ suite('StatusbarPart', () => {
 		part.create(container);
 		return { part, container };
 	}
+
+	test('groups Forge status items while retaining their order and returning the same items to Classic', () => {
+		const { part, container } = createFocusTestPart(new TestHostService(), true);
+		const shell = $('.monaco-workbench.forge-window-chrome', undefined, container);
+		const entry = { name: 'Status', text: 'Status', ariaLabel: 'Status' };
+		store.add(part.addEntry(entry, 'status.editor.mode', StatusbarAlignment.RIGHT, 100));
+		store.add(part.addEntry(entry, 'status.editor.selection', StatusbarAlignment.RIGHT, 101));
+		store.add(part.addEntry(entry, 'status.notifications', StatusbarAlignment.RIGHT, 50));
+		part.updateStyles();
+		const result = Array.from(container.querySelectorAll('.forge-status-group'), group => [
+			group.getAttribute('aria-label'), Array.from(group.children, item => item.id),
+		]);
+		assert.deepStrictEqual(result, [
+			['Workbench Activity', ['status.notifications']],
+			['Document Status', ['status.editor.mode', 'status.editor.selection']],
+		]);
+		const original = container.querySelector('[id="status.editor.mode"]');
+		shell.classList.remove(forgeWindowChromeClass);
+		part.updateStyles();
+		assert.strictEqual(container.querySelector('.forge-status-group'), null);
+		assert.strictEqual(container.querySelector('[id="status.editor.mode"]'), original);
+	});
 
 	test('tracks whether the activity bar is positioned at the top or bottom', async () => {
 		const configurationService = new TestConfigurationService({

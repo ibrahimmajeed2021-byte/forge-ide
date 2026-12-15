@@ -72,6 +72,8 @@ import { CountBadge } from '../../../../../base/browser/ui/countBadge/countBadge
 import { listFilterMatchHighlight, listFilterMatchHighlightBorder } from '../../../../../platform/theme/common/colorRegistry.js';
 import { asCssVariable } from '../../../../../platform/theme/common/colorUtils.js';
 
+import { ForgeFileBadge } from './forgeFileBadge.js';
+
 export class ExplorerDelegate implements IListVirtualDelegate<ExplorerItem> {
 
 	static readonly ITEM_HEIGHT = 22;
@@ -811,6 +813,7 @@ export class CompressedNavigationController implements ICompressedNavigationCont
 }
 
 export interface IFileTemplateData {
+	readonly forgeFileBadge?: ForgeFileBadge;
 	readonly templateDisposables: DisposableStore;
 	readonly elementDisposables: DisposableStore;
 	readonly label: IResourceLabel;
@@ -871,6 +874,8 @@ export class FilesRenderer implements ICompressibleTreeRenderer<ExplorerItem, Fu
 
 	renderTemplate(container: HTMLElement): IFileTemplateData {
 		const templateDisposables = new DisposableStore();
+		const forgeFileBadge = new ForgeFileBadge(container);
+		templateDisposables.add(toDisposable(() => forgeFileBadge.element.remove()));
 		const label = templateDisposables.add(this.labels.create(container, { supportHighlights: true }));
 		templateDisposables.add(label.onDidRender(() => {
 			// schedule this on the next animation frame to avoid rendering reentry
@@ -892,13 +897,14 @@ export class FilesRenderer implements ICompressibleTreeRenderer<ExplorerItem, Fu
 			contr.setResource(templateData.currentContext?.resource);
 		}));
 
-		const templateData: IFileTemplateData = { templateDisposables, elementDisposables: templateDisposables.add(new DisposableStore()), label, container, contribs };
+		const templateData: IFileTemplateData = { templateDisposables, elementDisposables: templateDisposables.add(new DisposableStore()), label, container, contribs, forgeFileBadge };
 		return templateData;
 	}
 
 	renderElement(node: ITreeNode<ExplorerItem, FuzzyScore>, index: number, templateData: IFileTemplateData): void {
 		const stat = node.element;
 		templateData.currentContext = stat;
+		if (templateData.forgeFileBadge) { templateData.forgeFileBadge.element.hidden = true; }
 
 		const editableData = this.explorerService.getEditableData(stat);
 
@@ -921,6 +927,7 @@ export class FilesRenderer implements ICompressibleTreeRenderer<ExplorerItem, Fu
 	renderCompressedElements(node: ITreeNode<ICompressedTreeNode<ExplorerItem>, FuzzyScore>, index: number, templateData: IFileTemplateData): void {
 		const stat = node.element.elements[node.element.elements.length - 1];
 		templateData.currentContext = stat;
+		if (templateData.forgeFileBadge) { templateData.forgeFileBadge.element.hidden = true; }
 
 		const editable = node.element.elements.filter(e => this.explorerService.isEditable(e));
 		const editableData = editable.length === 0 ? undefined : this.explorerService.getEditableData(editable[0]);
@@ -987,7 +994,9 @@ export class FilesRenderer implements ICompressibleTreeRenderer<ExplorerItem, Fu
 
 	private renderStat(stat: ExplorerItem, label: string | string[], domId: string | undefined, filterData: FuzzyScore | undefined, templateData: IFileTemplateData): void {
 		templateData.label.element.style.display = 'flex';
-		const extraClasses = ['explorer-item'];
+		const extraClasses = ['explorer-item', 'forge-project-file-row'];
+		if (stat.isDirectory || stat.isRoot) { extraClasses.push('forge-project-folder-row'); }
+		templateData.forgeFileBadge?.update(stat.name, stat.isDirectory, stat.isRoot);
 		if (this.explorerService.isCut(stat)) {
 			extraClasses.push('cut');
 		}

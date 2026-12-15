@@ -194,9 +194,8 @@ export class ChatStatusBarEntry extends Disposable implements IWorkbenchContribu
 	}
 
 	private update(): void {
-		const sentiment = this.chatEntitlementService.sentiment;
-		if (!sentiment.hidden) {
-			const props = this.getEntryProps();
+		const props = this.chatEntitlementService.sentiment.hidden ? undefined : this.getEntryProps();
+		if (props) {
 			if (this.entry) {
 				this.entry.update(props);
 			} else {
@@ -234,7 +233,7 @@ export class ChatStatusBarEntry extends Disposable implements IWorkbenchContribu
 		this._register(this.editorService.onDidActiveEditorChange(() => this.onDidActiveEditorChange()));
 
 		this._register(this.configurationService.onDidChangeConfiguration(e => {
-			if (e.affectsConfiguration(product.defaultChatAgent?.completionsEnablementSetting) || e.affectsConfiguration(ChatConfiguration.TitleBarSignInEnabled)) {
+			if (e.affectsConfiguration(product.defaultChatAgent?.completionsEnablementSetting) || e.affectsConfiguration(ChatConfiguration.TitleBarSignInEnabled) || e.affectsConfiguration(ChatConfiguration.StatusBarSignInEnabled)) {
 				this.update();
 			}
 		}));
@@ -355,7 +354,7 @@ export class ChatStatusBarEntry extends Disposable implements IWorkbenchContribu
 
 	//#endregion
 
-	private getEntryProps(): IStatusbarEntry {
+	private getEntryProps(): IStatusbarEntry | undefined {
 		let text = '$(copilot)';
 		let ariaLabel = localize('chatStatusAria', "Copilot status");
 		let kind: StatusbarEntryKind | undefined;
@@ -441,7 +440,10 @@ export class ChatStatusBarEntry extends Disposable implements IWorkbenchContribu
 		return baseResult;
 	}
 
-	private getSetupEntryProps(): IStatusbarEntry {
+	private getSetupEntryProps(): IStatusbarEntry | undefined {
+		if (!this.configurationService.getValue<boolean>(ChatConfiguration.StatusBarSignInEnabled)) {
+			return undefined;
+		}
 		const showSignInLabel = !this.isSignInTitleBarAffordanceVisible();
 		const signInLabel = localize('signIn', "Sign In");
 		return {

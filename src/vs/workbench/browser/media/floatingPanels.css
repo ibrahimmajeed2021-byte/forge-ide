@@ -646,3 +646,18 @@
 .monaco-workbench.floating-panels.nopanel .monaco-sash.horizontal.maximum:not(.part .monaco-sash)::before {
 	top: calc(50% - (var(--vscode-sash-hover-size) / 2) - (var(--vscode-sash-size) / 2));
 }
+
+/* Forge shell perimeter follows the actual layout service, not extra DOM padding. */
+@media (forced-colors: none) {
+	.monaco-workbench.forge-window-chrome.floating-panels:not(.modern-ui-compact, .hc-black, .hc-light) {
+		--modern-ui-floating-card-outer-margin: var(--vscode-panels-spacing, 8px);
+		--modern-ui-floating-card-statusbar-margin: var(--modern-ui-floating-card-outer-margin);
+	}
+	.monaco-workbench.forge-window-chrome.floating-panels:not(.hc-black, .hc-light) > .monaco-grid-view {
+		background-image: var(--forge-shell-image, none);
+	}
+	.monaco-workbench.forge-window-chrome.floating-panels:not(.modern-ui-compact, .hc-black, .hc-light, .no-shadows) .part:is(.sidebar, .panel, .auxiliarybar),
+	.monaco-workbench.forge-window-chrome.floating-panels:not(.modern-ui-compact, .hc-black, .hc-light, .no-shadows) > .monaco-grid-view .part.editor:not(.modal-editor-part) {
+		box-shadow: var(--forge-shell-shadow, none);
+	}
+}

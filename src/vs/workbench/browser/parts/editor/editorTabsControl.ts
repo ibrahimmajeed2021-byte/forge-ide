@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/editortabscontrol.css';
+import { createForgeDocumentAction } from './forgeStudioDocuments.js';
 import { localize } from '../../../../nls.js';
 import { DataTransfers } from '../../../../base/browser/dnd.js';
 import { $, Dimension, getWindow, isMouseEvent, setVisibility } from '../../../../base/browser/dom.js';
@@ -378,6 +379,11 @@ export abstract class EditorTabsControl extends Themable implements IEditorTabsC
 			if (result) {
 				return result;
 			}
+		}
+
+		// Preserve pane-specific actions and use Forge's visual split control for the built-in command.
+		if (action.id === 'workbench.action.splitEditor' || action.id === 'workbench.action.splitEditorRight') {
+			return createForgeDocumentAction(action, { ...options, icon: true, label: false });
 		}
 
 		// Check extensions

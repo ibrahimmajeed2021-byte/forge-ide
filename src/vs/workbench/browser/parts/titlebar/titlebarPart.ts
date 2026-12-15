@@ -61,6 +61,8 @@ import { ServiceCollection } from '../../../../platform/instantiation/common/ser
 import { WORKBENCH_MENU_MOTION_CLASS, workbenchMenuCloseAnimation } from '../../actions/menuMotion.js';
 import { forgeWindowChromeClass } from '../../../common/forgeAppearance.js';
 import { forgeToolbarOverflow } from './forgeToolbar.js';
+import { ForgeProjectSwitcher } from './forgeProjectSwitcher.js';
+import { ForgeStudioToolbar } from './forgeStudioToolbar.js';
 
 export interface ITitleVariable {
 	readonly name: string;
@@ -236,7 +238,7 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 
 	get minimumHeight(): number {
 		const wcoEnabled = isWeb && isWCOEnabled();
-		let value = this.isCommandCenterVisible || wcoEnabled ? DEFAULT_CUSTOM_TITLEBAR_HEIGHT : 30;
+		let value = this.forgeToolbarEnabled ? 54 : this.isCommandCenterVisible || wcoEnabled ? DEFAULT_CUSTOM_TITLEBAR_HEIGHT : 30;
 		if (wcoEnabled) {
 			value = Math.max(value, getWCOTitlebarAreaRect(getWindow(this.element))?.height ?? 0);
 		}
@@ -303,7 +305,8 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 	private readonly isAuxiliary: boolean;
 	private isCompact = false;
 	private forgeChrome = false;
-	private forgeToolbarEnabled = false;
+	protected forgeToolbarEnabled = false;
+	private readonly forgeStudioToolbar = this._register(new MutableDisposable<ForgeStudioToolbar>());
 
 	private readonly isCompactContextKey: IContextKey<boolean>;
 
@@ -533,6 +536,7 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 			const brand = append(this.leftContent, $('.forge-titlebar-brand'));
 			append(brand, $('span.forge-titlebar-mark', { 'aria-hidden': 'true' }));
 			append(brand, $('span.forge-titlebar-wordmark', undefined, localize('forge.titleBar.brand', "Forge")));
+			this._register(this.instantiationService.createInstance(ForgeProjectSwitcher, this.leftContent));
 		}
 
 		// App Icon (Windows, Linux)
@@ -659,6 +663,7 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 			}
 		}
 
+		this.syncForgeStudioToolbar();
 		this.updateStyles();
 
 		return this.element;
@@ -945,6 +950,16 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 			&& this.layoutService.getContainer(this.targetWindow).classList.contains(forgeWindowChromeClass);
 	}
 
+	private syncForgeStudioToolbar(): void {
+		// Keep the native controls, RTL caption layout, auxiliary windows and Classic intact.
+		const enabled = this.forgeToolbarEnabled && hasCustomTitlebar(this.configurationService, this.titleBarStyle) && !this.windowControlsContainer;
+		if (!enabled) {
+			this.forgeStudioToolbar.clear();
+		} else if (!this.forgeStudioToolbar.value) {
+			this.forgeStudioToolbar.value = this.instantiationService.createInstance(ForgeStudioToolbar, this.rootContainer, () => this.titleBarToolBarOverflowScheduler.schedule());
+		}
+	}
+
 	private updateForgeToolbar(): void {
 		const forgeChrome = this.hasForgeChrome();
 		if (this.forgeChrome === forgeChrome) {
@@ -964,7 +979,11 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 			}
 			this.createActionToolBarMenus({ editorActions: toolbarChanged, activityActions: true });
 		}
+		this.syncForgeStudioToolbar();
 		this.titleBarToolBarOverflowScheduler.schedule();
+		if (toolbarChanged) {
+			this._onDidChange.fire(undefined);
+		}
 	}
 
 	protected onContextMenu(e: MouseEvent, menuId: MenuId): void {
@@ -1090,6 +1109,10 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 	}
 
 	focus(): void {
+		if (this.forgeStudioToolbar.value) {
+			this.forgeStudioToolbar.value.focus();
+			return;
+		}
 		if (this.customMenubar.value) {
 			this.customMenubar.value.toggleFocus();
 		} else {

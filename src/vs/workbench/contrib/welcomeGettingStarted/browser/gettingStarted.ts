@@ -1131,62 +1131,53 @@ export class GettingStartedPage extends EditorPane {
 
 		const action = (name: string, description: string, icon: string, command: string, run?: () => Promise<void>) => {
 			const shortcut = this.getKeybindingLabel(command);
-			const button = $('button.forge-welcome-action', { type: 'button', title: shortcut ? `${name} ${shortcut}` : name },
-				$('span.forge-welcome-icon.codicon.codicon-' + icon, { 'aria-hidden': 'true' }),
-				$('span.forge-welcome-action-copy', {},
-					$('span.forge-welcome-action-name', {}, name),
-					$('span.forge-welcome-action-description', {}, description),
-					...(shortcut ? [$('span.forge-welcome-key', {}, shortcut)] : []),
-				),
-			);
+			const button = $('button.forge-launch-action', { type: 'button', title: shortcut ? `${name} ${shortcut}` : name },
+				$('span.forge-launch-icon.codicon.codicon-' + icon, { 'aria-hidden': 'true' }),
+				$('span.forge-launch-copy', {}, $('strong', {}, name), $('span', {}, description)),
+				...(shortcut ? [$('span.forge-launch-key', {}, shortcut)] : []));
 			this.categoriesSlideDisposables.add(addDisposableListener(button, 'click', () => {
-				const result = run ? run() : this.commandService.executeCommand(command);
-				result.catch(error => this.notificationService.error(error));
+				(run ? run() : this.commandService.executeCommand(command)).catch(error => this.notificationService.error(error));
 			}));
 			return button;
 		};
-
-		const hero = $('.forge-welcome-hero', {},
-			$('.forge-welcome-brand', {},
-				$('span.forge-welcome-mark', { 'aria-hidden': 'true' }, 'F'),
-				$('span.forge-welcome-wordmark', {}, 'Forge'),
-			),
-			$('h1', {}, localize('forge.welcome.heading', "Your next project starts here.")),
-			$('p', {}, getForgeTagline()),
-			$('span.forge-welcome-version', {}, `v${this.productService.forgeVersion}`),
-		);
-		const actions = $('.forge-welcome-section', {},
-			$('h2', {}, localize('forge.welcome.start', "Get started")),
-			$('.forge-welcome-grid', {},
-				action(localize('forge.welcome.folder', "Open or create folder"), localize('forge.welcome.folder.description', "Choose a project folder, or create one in the file picker."), 'folder-opened', 'workbench.action.files.openFolder', () => this.runDispatchCommand('openFolder', '')),
-				action(localize('forge.welcome.newFile', "New file"), localize('forge.welcome.newFile.description', "Start writing in an empty editor."), 'new-file', 'workbench.action.files.newUntitledFile'),
-				action(localize('forge.welcome.clone', "Clone repository"), localize('forge.welcome.clone.description', "Bring a Git repository to this device."), 'repo-clone', 'git.clone'),
-				action(localize('forge.welcome.recent', "Open recent"), localize('forge.welcome.recent.description', "Return to a previous workspace or file."), 'history', OpenRecentAction.ID),
-			),
-		);
 		const recentList = this.buildRecentlyOpenedList();
-		recentList.setLimit(6);
+		recentList.setLimit(12);
 		recentList.onDidChange(() => this.categoriesPageScrollbar?.scanDomNode());
-		const recent = $('.forge-welcome-section.forge-welcome-recent', {}, recentList.getDomElement());
-		const tools = $('.forge-welcome-section', {},
-			$('h2', {}, localize('forge.welcome.personalise', "Make it yours")),
-			$('.forge-welcome-grid', {},
-				action(localize('forge.welcome.settings', "Settings"), localize('forge.welcome.settings.description', "Personalise your editor and workspace."), 'settings-gear', 'forge.action.openSettings'),
-				action(localize('forge.welcome.extensions', "Extensions"), localize('forge.welcome.extensions.description', "Discover tools for your projects."), 'extensions', 'workbench.view.extensions'),
-				action(localize('forge.welcome.commands', "Command palette"), localize('forge.welcome.commands.description', "Find an editor command or action."), 'terminal', 'workbench.action.showCommands'),
-				action(localize('forge.welcome.learn', "Learn Forge"), localize('forge.welcome.learn.description', "Explore the available walkthroughs."), 'book', 'workbench.action.openWalkthrough', () => this.openWalkthroughSelector()),
-			),
-		);
+		const brand = $('.forge-launch-brand', {},
+			$('span.forge-launch-mark', { 'aria-hidden': 'true' }, 'F'),
+			$('div', {}, $('h1', {}, 'Forge'), $('p', {}, getForgeTagline())),
+			$('span.forge-launch-version', {}, `v${this.productService.forgeVersion}`));
+		const launch = $('.forge-launch-actions', {},
+			$('h2', {}, 'Start a project'),
+			action('Open folder', 'Open or create a workspace', 'folder-opened', 'workbench.action.files.openFolder', () => this.runDispatchCommand('openFolder', '')),
+			action('Clone repository', 'Work on a Git project', 'repo-clone', 'git.clone'),
+			action('New file', 'Start with an empty document', 'new-file', 'workbench.action.files.newUntitledFile'),
+			action('Open recent', 'Browse all recent workspaces', 'history', OpenRecentAction.ID),
+			$('h2.forge-launch-tools-heading', {}, 'Your workspace'),
+			action('Settings', 'Appearance and preferences', 'settings-gear', 'forge.action.openSettings'),
+			action('Extensions', 'Discover development tools', 'extensions', 'workbench.view.extensions'),
+			action('Learn Forge', 'Explore walkthroughs', 'book', 'workbench.action.openWalkthrough', () => this.openWalkthroughSelector()),
+			action('Toggle sidebar', 'Make room for your workspace', 'layout-sidebar-left', 'workbench.action.toggleSidebarVisibility'));
+		const recent = $('.forge-launch-recent', {}, $('p.forge-launch-hint', {}, 'Pin recent projects to keep them at the top of this list.'), recentList.getDomElement());
 		const footer = $('.forge-welcome-footer', {}, $('p.showOnStartup', {}, startupToggle, startupLabel));
 		if (this.editorInput?.showTelemetryNotice && this.productService.openToWelcomeMainPage) {
 			const notice = $('p.telemetry-notice');
 			this.buildTelemetryFooter(notice);
 			footer.appendChild(notice);
 		}
-		reset(this.categoriesSlide, $('.forge-welcome-dashboard', {}, hero, actions, recent, tools, footer));
+		reset(this.categoriesSlide, $('.forge-welcome-dashboard.forge-launcher-v2', {}, brand, $('.forge-launch-body', {}, launch, recent), footer));
 		this.registerDispatchListeners();
 		this.setSlide('categories');
 		this.categoriesPageScrollbar?.scanDomNode();
+	}
+
+	private forgePinnedRecentIds(): Set<string> {
+		try {
+			const value: unknown = JSON.parse(this.storageService.get('forge.launcher.pinnedRecent', StorageScope.PROFILE, '[]'));
+			return new Set(Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []);
+		} catch {
+			return new Set();
+		}
 	}
 
 	private buildRecentlyOpenedList(): GettingStartedIndexList<RecentEntry> {
@@ -1249,6 +1240,21 @@ export class GettingStartedPage extends EditorPane {
 				}
 			});
 			li.appendChild(deleteButton);
+			if (this.productService.forgeVersion) {
+				li.classList.add('forge-launch-project');
+				li.prepend($('span.forge-launch-project-icon.codicon.codicon-folder', { 'aria-hidden': 'true' }));
+				const pinned = this.forgePinnedRecentIds().has(recent.id);
+				const pin = $('button.forge-launch-pin', { type: 'button', 'aria-pressed': String(pinned), 'aria-label': `${pinned ? 'Unpin' : 'Pin'} ${name}`, title: pinned ? 'Unpin project' : 'Pin recent project' }, pinned ? '★' : '☆');
+				pin.addEventListener('click', e => {
+					e.preventDefault();
+					e.stopPropagation();
+					const ids = this.forgePinnedRecentIds();
+					if (ids.has(recent.id)) { ids.delete(recent.id); } else { ids.add(recent.id); }
+					this.storageService.store('forge.launcher.pinnedRecent', JSON.stringify([...ids]), StorageScope.PROFILE, StorageTarget.MACHINE);
+					this.refreshRecentlyOpened();
+				});
+				li.appendChild(pin);
+			}
 
 			return li;
 		};
@@ -1289,9 +1295,14 @@ export class GettingStartedPage extends EditorPane {
 	}
 
 	private filterRecentlyOpened(workspaces: (IRecentFolder | IRecentWorkspace)[]): RecentEntry[] {
-		return workspaces
+		const entries = workspaces
 			.filter(recent => !this.workspaceContextService.isCurrentWorkspace(isRecentWorkspace(recent) ? recent.workspace : recent.folderUri))
 			.map(recent => ({ ...recent, id: isRecentWorkspace(recent) ? recent.workspace.id : recent.folderUri.toString() }));
+		if (this.productService.forgeVersion) {
+			const pinned = this.forgePinnedRecentIds();
+			entries.sort((a, b) => Number(pinned.has(b.id)) - Number(pinned.has(a.id)));
+		}
+		return entries;
 	}
 
 	private refreshRecentlyOpened(): void {

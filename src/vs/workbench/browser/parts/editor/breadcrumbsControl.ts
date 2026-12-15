@@ -313,7 +313,7 @@ export class BreadcrumbsControl {
 		@IBreadcrumbsService private readonly _breadcrumbsService: IBreadcrumbsService
 	) {
 		this.domNode = document.createElement('div');
-		this.domNode.classList.add('breadcrumbs-control');
+		this.domNode.classList.add('breadcrumbs-control', 'forge-document-path');
 		this.domNode.classList.toggle('with-editor-type', !!_options.showEditorTypePicker);
 		dom.append(container, this.domNode);
 

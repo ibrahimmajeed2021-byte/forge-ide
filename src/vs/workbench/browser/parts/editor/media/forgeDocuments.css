@@ -1,0 +1,279 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) Microsoft Corporation. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/* Forge document strip: existing Monaco tab geometry and editor actions remain authoritative. */
+@media (forced-colors: none) {
+	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .part.editor .tabs-and-actions-container {
+		background: var(--vscode-editorGroupHeader-tabsBackground);
+		.tab:not(.sticky-compact) .tab-label { padding-inline-start: var(--vscode-spacing-size60); }
+		.tab.active .tab-label { font-weight: var(--vscode-fontWeight-semiBold); }
+		.editor-toolbars .action-label { border-radius: var(--forge-control-radius); }
+	}
+	.monaco-workbench.forge-window-chrome.modern-ui-tabs:not(.hc-black, .hc-light, .modern-ui-connected-editor-tabs) .part.editor .tab .tab-fill {
+		border-radius: var(--vscode-cornerRadius-large);
+	}
+}
+
+/* Real document strip: selection is a separate raised surface, not a top border. */
+@media (forced-colors: none) {
+	.monaco-workbench.forge-window-chrome.modern-ui-tabs:not(.hc-black, .hc-light, .modern-ui-connected-editor-tabs) .part.editor {
+		.tabs-container > .tab:not(.sticky-compact) > .tab-fill { border-radius: var(--forge-component-radius); }
+		.tabs-container > .tab.active > .tab-fill {
+			border-color: color-mix(in srgb, var(--forge-control-selected-ink) 22%, transparent);
+			box-shadow: var(--forge-shell-shadow, none);
+		}
+		.tabs-container > .tab:not(.active):not(.sticky-compact) > .tab-fill {
+			border-color: transparent;
+		}
+		.tabs-container > .tab:not(.active):not(.sticky-compact):hover > .tab-fill {
+			border-color: color-mix(in srgb, currentColor 12%, transparent);
+		}
+		.tabs-bar-add-tab .action-label, .editor-actions .action-label {
+			border-radius: var(--forge-component-radius);
+		}
+	}
+}
+
+/* Document capsules have distinct selected and inactive surfaces without
+ * changing Monaco's drag/drop, wrapping or measured tab geometry. */
+@media (forced-colors: none) {
+ .monaco-workbench.forge-window-chrome.modern-ui-tabs:not(.hc-black, .hc-light, .modern-ui-connected-editor-tabs) .part.editor {
+  --modern-ui-editor-tab-inactive-foreground: var(--vscode-tab-inactiveForeground);
+  --modern-ui-editor-tab-unfocused-inactive-foreground: var(--modern-ui-editor-tab-inactive-foreground);
+  .tabs-container > .tab:not(.sticky-compact) > .tab-fill {
+   inset-inline: 3px;
+   border-radius: var(--forge-component-radius);
+  }
+  .tabs-container > .tab.active > .tab-fill {
+   border: 1px solid color-mix(in srgb, var(--forge-control-selected-ink) 25%, transparent);
+   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--forge-control-selected-ink) 12%, transparent);
+  }
+
+ }
+}
+
+/* Forge editor chrome. Keep Monaco's measured layout, hit targets and scrolling intact. */
+@media (forced-colors: none) {
+	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .monaco-editor {
+		:is(.suggest-widget, .monaco-hover, .find-widget) {
+			border-radius: var(--forge-component-radius, 8px);
+			box-shadow: var(--forge-shell-shadow, none);
+		}
+		.find-widget :is(.button, .monaco-inputbox, .monaco-findInput) {
+			border-radius: 6px;
+		}
+		.suggest-widget .monaco-list-row.focused {
+			border-radius: 5px;
+		}
+		.monaco-scrollable-element > .scrollbar > .slider {
+			border-radius: 999px;
+		}
+	}
+}
+
+
+/* Forge Studio document components. Classic, high contrast and connected tabs
+ * retain upstream presentation. All existing tab dimensions and focus geometry remain authoritative. */
+.forge-document-face, .forge-document-action-face { display: none; }
+@media (forced-colors: none) {
+ .monaco-workbench.forge-window-chrome.modern-ui-tabs:not(.hc-black, .hc-light, .modern-ui-connected-editor-tabs) .part.editor {
+  .tabs-container > .tab:not(.sticky-compact) > .tab-fill {
+   inset-block: 0;
+   inset-inline: 2px;
+   border-radius: 9px;
+  }
+  .tabs-container > .tab:not(.sticky-compact) > .tab-fill > .forge-document-face {
+   display: block;
+   position: absolute;
+   inset: 0;
+   border-radius: inherit;
+   pointer-events: none;
+  }
+  .tabs-container > .tab:not(.sticky-compact):not(.active):not(.selected) > .tab-fill > .forge-document-face {
+   border: 1px solid color-mix(in srgb, var(--vscode-tab-inactiveForeground) 9%, transparent);
+  }
+  .tabs-container > .tab.active:not(.sticky-compact) > .tab-fill > .forge-document-face {
+   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--vscode-tab-activeForeground) 18%, transparent), 0 1px 3px #00000012;
+  }
+  .tabs-container > .tab.active:not(.sticky-compact) > .tab-fill .forge-document-ridge {
+   position: absolute;
+   inset-inline: 12px;
+   inset-block-end: 0;
+   height: 2px;
+   border-radius: 2px;
+   background: var(--forge-control-focus, var(--vscode-focusBorder));
+   opacity: .8;
+  }
+  .tabs-container > .tab:not(.sticky-compact) .tab-label {
+   font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  }
+  .tabs-container > .tab.active .tab-label { font-weight: 600; }
+  .tabs-container > .tab > .tab-actions .action-label.forge-document-action {
+   position: relative;
+   border-radius: 6px;
+  }
+  .tabs-container > .tab > .tab-actions .action-label.forge-document-action::before { visibility: hidden; }
+  .tabs-container > .tab > .tab-actions .forge-document-action-face {
+   display: grid;
+   place-items: center;
+   position: absolute;
+   inset: 0;
+   pointer-events: none;
+  }
+  .forge-document-action-face svg { display: block; width: 14px; height: 14px; }
+  .forge-document-dirty-dot { display: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .tabs-container > .tab.dirty:not(.sticky) > .tab-actions .forge-document-action:not(:hover, :focus-visible) {
+   .forge-document-action-face svg { display: none; }
+   .forge-document-dirty-dot { display: block; }
+  }
+  .tabs-container > .tab.sticky.dirty > .tab-actions .forge-document-action:not(:hover, :focus-visible) .forge-document-dirty-dot {
+   display: block;
+   position: absolute;
+   inset-inline-end: 1px;
+   inset-block-end: 1px;
+   width: 5px;
+   height: 5px;
+  }
+  .tabs-container > .tab > .tab-actions .forge-document-action:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+  .tabs-container > .tab > .tab-actions .forge-document-action:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+  .editor-toolbars .action-label { border-radius: 7px; }
+  .editor-toolbars .action-label:is(.codicon-split-horizontal, .codicon-split-vertical)::before {
+   content: '';
+   display: inline-block;
+   width: 16px;
+   height: 16px;
+   vertical-align: middle;
+   background: currentColor;
+   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='16' rx='3' fill='none' stroke='black' stroke-width='1.8'/%3E%3Cpath d='M12 4v16' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .editor-toolbars .action-label.codicon-split-vertical::before { transform: rotate(90deg); }
+  .breadcrumbs-control .monaco-breadcrumb-item { border-radius: 5px; }
+  .breadcrumbs-control .monaco-breadcrumb-item:hover { background: color-mix(in srgb, var(--vscode-breadcrumb-foreground) 8%, transparent); }
+ }
+}
+
+
+/* Forge Studio 2: actual document row geometry and independent visible controls.
+ * The editor group owns ordering, focus, drag/drop, resource decorations and commands. */
+.forge-document-identity, .forge-document-strip-tools { display: none; }
+@media (forced-colors: none) {
+ .monaco-workbench.forge-window-chrome.modern-ui-tabs:not(.hc-black, .hc-light, .modern-ui-connected-editor-tabs) .part.editor > .content .editor-group-container > .title.tabs {
+  --editor-group-tab-height: 36px !important;
+  --forge-document-row: 44px;
+  --forge-document-ink: var(--vscode-tab-activeForeground);
+  --forge-document-surface: var(--vscode-editorGroupHeader-tabsBackground);
+  --forge-document-border: color-mix(in srgb, var(--forge-document-ink) 14%, transparent);
+  &.compact-height { --editor-group-tab-height: 28px !important; --forge-document-row: 36px; }
+  > .forge-document-strip:not(.empty, .wrapping) { min-height: var(--forge-document-row); }
+  .forge-document-strip { background: color-mix(in srgb, var(--forge-document-surface) 88%, var(--vscode-editor-background)); }
+  .forge-document-strip .tabs-container > .forge-document-card-tab:not(.sticky-compact) > .tab-fill {
+   inset: 0 3px;
+   border-radius: 10px;
+   background: transparent !important;
+   border: 0 !important;
+   box-shadow: none !important;
+  }
+  .forge-document-strip .tabs-container > .forge-document-card-tab:not(.sticky-compact) > .tab-fill::before,
+  .forge-document-strip .tabs-container > .forge-document-card-tab:not(.sticky-compact) > .tab-fill::after { display: none; }
+  .forge-document-card-tab:not(.sticky-compact) .forge-document-face {
+   background: color-mix(in srgb, var(--forge-document-surface) 92%, var(--forge-document-ink));
+   border: 1px solid var(--forge-document-border);
+   box-shadow: none;
+   border-radius: 10px;
+  }
+  .forge-document-card-tab:not(.sticky-compact):hover .forge-document-face {
+   background: color-mix(in srgb, var(--forge-document-surface) 83%, var(--forge-document-ink));
+  }
+  .forge-document-card-tab.active:not(.sticky-compact) .forge-document-face,
+  .forge-document-card-tab.selected:not(.sticky-compact) .forge-document-face {
+   background: var(--forge-control-selected, var(--vscode-tab-activeBackground));
+   border: 1px solid color-mix(in srgb, var(--forge-control-selected-ink) 27%, transparent);
+   box-shadow: inset 0 1px 0 #ffffff14, 0 1px 3px #00000015;
+  }
+  .forge-document-card-tab.active:not(.sticky-compact) .forge-document-ridge {
+   inset-inline: 8px auto;
+   inset-block: 9px;
+   width: 2px; height: auto;
+   background: var(--forge-control-selected-ink, currentColor);
+  }
+  .forge-document-card-tab:not(.sticky-compact) > .tab-label { padding-inline-start: 7px; }
+  .forge-document-card-tab:not(.sticky-compact) > .tab-label .label-name { font-size: 13px; font-weight: 500; }
+  .forge-document-card-tab.active > .tab-label .label-name { font-weight: 650; }
+  .forge-document-card-tab:not(.sticky-compact) > .tab-actions .action-label { border-radius: 7px; }
+  .forge-document-strip-tools {
+   display: flex; align-items: center; flex: 0 0 auto;
+   border: 1px solid var(--forge-document-border); border-radius: 9px;
+   padding: 2px; gap: 2px; margin-inline: 4px;
+   color: var(--vscode-icon-foreground, var(--forge-document-ink));
+   background: var(--vscode-editorWidget-background, var(--forge-document-surface));
+  }
+  .forge-document-strip-tools > button {
+   appearance: none; border: 0; border-radius: 7px; background: none; color: inherit;
+   display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+   min-height: 26px; min-width: 26px; padding: 3px 7px; cursor: pointer;
+   font: 500 12px/1.1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  }
+  &.compact-height .forge-document-strip-tools > button { min-height: 21px; padding: 2px 4px; }
+  .forge-document-strip-tools > button:hover { background: var(--forge-control-selected); color: var(--forge-control-selected-ink); }
+  .forge-document-strip-tools > button:focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: -2px; }
+  .forge-document-strip-tools > button > svg { width: 16px; height: 16px; flex: 0 0 16px; }
+  .editor-toolbars .action-label.forge-document-action { position: relative; }
+  .editor-toolbars .action-label.forge-document-action::before { visibility: hidden; }
+  .editor-toolbars .forge-document-action-face { display: grid; place-items: center; position: absolute; inset: 0; pointer-events: none; }
+ }
+ .monaco-workbench.forge-window-chrome.modern-ui-tabs:not(.hc-black, .hc-light, .modern-ui-connected-editor-tabs) .part.editor > .content .editor-group-container > .title.tabs .forge-document-strip.forge-document-narrow .editor-toolbars:has(.forge-document-strip-tools) {
+  /* Preserve extension-provided actions, while the dedicated tools remain compact. */
+  .forge-document-strip-tools > button > span { display: none; }
+ }
+ .monaco-workbench.forge-window-chrome.modern-ui-tabs.forge-default-file-icons:not(.hc-black, .hc-light, .modern-ui-connected-editor-tabs) .part.editor > .content .editor-group-container > .title.tabs.show-file-icons .forge-document-card-tab.sizing-fit:not(.sticky-compact, .tab-actions-left) {
+  > .forge-document-identity.has-type {
+   display: inline-flex; align-items: center; align-self: center; gap: 2px;
+   position: relative; z-index: 1; flex: 0 0 auto;
+   margin-inline-start: 8px; margin-inline-end: 0;
+   border-radius: 6px; padding: 3px 5px;
+   background: color-mix(in srgb, currentColor 10%, transparent);
+   font: 700 9px/1.25 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+   pointer-events: none;
+  }
+  > .forge-document-identity.has-type > svg { width: 12px; height: 12px; }
+  &:has(> .forge-document-identity.has-type) > .tab-label::before { display: none; }
+ }
+ .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .part.editor .forge-document-path {
+  .monaco-breadcrumb-item { border-radius: 5px; padding-inline: 3px; }
+  .monaco-breadcrumb-item:last-child { font-weight: 600; }
+  .monaco-breadcrumb-item:hover, .monaco-breadcrumb-item.focused { background: color-mix(in srgb, var(--vscode-breadcrumb-foreground) 12%, transparent); }
+ }
+}
+
+/* Inactive tabs are inactive, not disabled. Preserve the active card treatment. */
+@media (forced-colors: none) {
+ .monaco-workbench.forge-window-chrome.modern-ui-tabs:not(.hc-black, .hc-light, .modern-ui-connected-editor-tabs) .part.editor .forge-document-strip .forge-document-card-tab:not(.active,.selected,.sticky-compact) {
+  color: var(--vscode-tab-activeForeground) !important;
+  > .tab-label, > .tab-label .label-name, > .forge-document-identity { opacity: 1; }
+  > .tab-label .label-name { color: var(--vscode-tab-activeForeground); }
+ }
+}
+
+/* Enabled document controls use the protected command surface pair, not dim icon ink. */
+@media (forced-colors: none) {
+ .monaco-workbench.forge-window-chrome.modern-ui-tabs:not(.hc-black, .hc-light, .modern-ui-connected-editor-tabs) .part.editor .forge-document-strip .forge-document-strip-tools {
+  background: var(--vscode-commandCenter-background, var(--vscode-editorWidget-background));
+  color: var(--vscode-commandCenter-foreground, var(--vscode-editor-foreground));
+  > button:not(:disabled):not([aria-disabled="true"]) { color: inherit; opacity: 1; font-weight: 600; }
+  > button:not(:disabled):hover { background: var(--forge-control-selected); color: var(--forge-control-selected-ink); }
+  > button:disabled { opacity: .55; }
+ }
+}
+
+/* Forge Command Centre release: actual document title specificity, enabled tools only. */
+@media (forced-colors: none) {
+ .monaco-workbench.forge-window-chrome.modern-ui-tabs:not(.hc-black, .hc-light, .modern-ui-connected-editor-tabs) .part.editor > .content .editor-group-container > .title.tabs .forge-document-strip .forge-document-strip-tools {
+  color: var(--vscode-commandCenter-foreground, var(--vscode-tab-activeForeground));
+  background: var(--vscode-commandCenter-background, var(--vscode-editorWidget-background));
+ }
+ .monaco-workbench.forge-window-chrome.modern-ui-tabs:not(.hc-black, .hc-light, .modern-ui-connected-editor-tabs) .part.editor > .content .editor-group-container > .title.tabs .forge-document-strip .forge-document-strip-tools > button:not(:disabled, [aria-disabled="true"]) {
+  color: inherit !important; opacity: 1 !important; font-weight: 650;
+ }
+}

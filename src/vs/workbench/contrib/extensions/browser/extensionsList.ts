@@ -26,7 +26,8 @@ import { HoverPosition } from '../../../../base/browser/ui/hover/hoverWidget.js'
 import { IActionViewItemOptions } from '../../../../base/browser/ui/actionbar/actionViewItems.js';
 import { extensionVerifiedPublisherIconColor, verifiedPublisherIcon } from '../../../services/extensionManagement/common/extensionsIcons.js';
 
-const EXTENSION_LIST_ELEMENT_HEIGHT = 72;
+// Forge Marketplace V2: reserve space for the full name and metadata.
+const EXTENSION_LIST_ELEMENT_HEIGHT = 96;
 
 export interface ITemplateData {
 	root: HTMLElement;
@@ -70,7 +71,7 @@ export class Renderer implements IPagedRenderer<IExtension, ITemplateData> {
 	renderTemplate(root: HTMLElement): ITemplateData {
 		const recommendationWidget = this.instantiationService.createInstance(RecommendationWidget, append(root, $('.extension-bookmark-container')));
 		const preReleaseWidget = this.instantiationService.createInstance(PreReleaseBookmarkWidget, append(root, $('.extension-bookmark-container')));
-		const element = append(root, $('.extension-list-item'));
+		const element = append(root, $('.extension-list-item.forge-store-card'));
 		const iconContainer = append(element, $('.icon-container'));
 		const iconWidget = this.instantiationService.createInstance(ExtensionIconWidget, iconContainer);
 		const iconRemoteBadgeWidget = this.instantiationService.createInstance(RemoteBadgeWidget, iconContainer, false);

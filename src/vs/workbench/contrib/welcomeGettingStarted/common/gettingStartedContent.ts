@@ -231,9 +231,9 @@ function createCopilotSetupStep(id: string, button: string, when: string, includ
 		id,
 		title: CopilotStepTitle,
 		description,
-		when: `${when} && !chatSetupHidden && !chatSetupDisabledInWorkspace`,
+		when: `${when} && config.chat.welcomePage.signIn.enabled && !chatSetupHidden && !chatSetupDisabledInWorkspace`,
 		media: {
-			type: 'svg', altText: 'VS Code Copilot multi file edits', path: 'multi-file-edits.svg'
+			type: 'svg', altText: localize('gettingStarted.aiIllustration', "Copilot edits across several files"), path: 'multi-file-edits.svg'
 		},
 	};
 }
@@ -267,9 +267,9 @@ export const walkthroughs: GettingStartedWalkthroughContent = [
 				},
 				{
 					id: 'videoTutorial',
-					title: localize('gettingStarted.videoTutorial.title', "Watch video tutorials"),
-					description: localize('gettingStarted.videoTutorial.description.interpolated', "Watch the first in a series of short & practical video tutorials for VS Code's key features.\n{0}", Button(localize('watch', "Watch Tutorial"), 'https://aka.ms/vscode-getting-started-video')),
-					media: { type: 'svg', altText: 'VS Code Settings', path: 'learn.svg' },
+					title: localize('forge.gettingStarted.shortcuts.title', "Learn the keyboard shortcuts"),
+					description: localize('forge.gettingStarted.shortcuts.description', "Find shortcuts for navigating, editing, and running commands in {0}.\n{1}", product.nameShort, Button(localize('forge.gettingStarted.shortcuts.open', "Open Keyboard Shortcuts"), 'command:workbench.action.openGlobalKeybindings')),
+					media: { type: 'svg', altText: localize('forge.gettingStarted.shortcuts.image', "Keyboard shortcut rows in Forge"), path: 'forge-settings.svg' },
 				}
 			]
 		}
@@ -312,7 +312,7 @@ export const walkthroughs: GettingStartedWalkthroughContent = [
 					description: localize('gettingStarted.extensionsWeb.description.interpolated', "Extensions add features to {0}. A growing number are available on the web.\n{1}", product.nameShort, Button(localize('browsePopularWeb', "Browse Popular Web Extensions"), 'command:workbench.extensions.action.showPopularExtensions')),
 					when: 'workspacePlatform == \'webworker\'',
 					media: {
-						type: 'svg', altText: 'VS Code extension marketplace with featured language extensions', path: 'extensions-web.svg'
+						type: 'svg', altText: localize('forge.gettingStarted.extensions.image', "Extension cards in the marketplace"), path: 'forge-extensions.svg'
 					},
 				},
 				{
@@ -484,7 +484,7 @@ export const walkthroughs: GettingStartedWalkthroughContent = [
 					when: 'workspacePlatform != \'webworker\' && syncStatus != uninitialized',
 					completionEvents: ['onEvent:sync-enabled'],
 					media: {
-						type: 'svg', altText: 'VS Code Settings', path: 'settings.svg'
+						type: 'svg', altText: localize('forge.gettingStarted.settings.image', "Organised settings and controls in Forge"), path: 'forge-settings.svg'
 					},
 				},
 				{
@@ -493,7 +493,7 @@ export const walkthroughs: GettingStartedWalkthroughContent = [
 					description: localize('gettingStarted.extensions.description.interpolated', "Extensions add languages, tools, and other capabilities to {0}.\n{1}", product.nameShort, Button(localize('browsePopular', "Browse Popular Extensions"), 'command:workbench.extensions.action.showPopularExtensions')),
 					when: 'workspacePlatform != \'webworker\'',
 					media: {
-						type: 'svg', altText: 'VS Code extension marketplace with featured language extensions', path: 'extensions.svg'
+						type: 'svg', altText: localize('forge.gettingStarted.extensions.image', "Extension cards in the marketplace"), path: 'forge-extensions.svg'
 					},
 				},
 				{

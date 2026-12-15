@@ -20,6 +20,7 @@ export interface IPartOptions {
 	readonly hasTitle?: boolean;
 	readonly borderWidth?: () => number;
 	readonly titleHeight?: () => number | undefined;
+	readonly headerHeight?: (availableHeight: number) => number | undefined;
 }
 
 export interface ILayoutContentResult {
@@ -327,7 +328,7 @@ export abstract class Part<MementoType extends object = object> extends Componen
 		}
 	}
 
-	private relayout() {
+	protected relayout(): void {
 		const dimension = this.getRelayoutDimension();
 		if (dimension && this.contentPosition) {
 			this.layout(dimension.width, dimension.height, this.contentPosition.top, this.contentPosition.left);
@@ -351,7 +352,11 @@ export abstract class Part<MementoType extends object = object> extends Componen
 	protected layoutContents(width: number, height: number): ILayoutContentResult {
 		const partLayout = assertReturnsDefined(this.partLayout);
 
-		return partLayout.layout(width, height);
+		const result = partLayout.layout(width, height);
+		if (this.headerArea && this.options.headerHeight) {
+			this.headerArea.style.height = `${result.headerSize.height}px`;
+		}
+		return result;
 	}
 
 	//#region ISerializableView
@@ -410,7 +415,7 @@ class PartLayout {
 		// Header Size: Width (Fill), Height (Variable)
 		let headerSize: Dimension;
 		if (this.headerVisible) {
-			const headerHeight = this.layoutService.isFloatingPanelsEnabled() ? PartLayout.AREA_HEIGHT_MODERN_UI : PartLayout.HEADER_HEIGHT;
+			const headerHeight = this.options.headerHeight?.(height) ?? (this.layoutService.isFloatingPanelsEnabled() ? PartLayout.AREA_HEIGHT_MODERN_UI : PartLayout.HEADER_HEIGHT);
 			headerSize = new Dimension(width, Math.min(height, headerHeight));
 		} else {
 			headerSize = Dimension.None;

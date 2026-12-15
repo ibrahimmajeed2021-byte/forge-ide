@@ -118,3 +118,52 @@
 		outline-color: var(--forge-control-focus);
 	}
 }
+
+/* Dashboard uses the same surface and control language as the workspace. */
+@media (forced-colors: none) {
+	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .forge-welcome-dashboard {
+		.forge-welcome-hero { border-radius: var(--vscode-editorArea-cornerRadius, 14px); padding: 28px; }
+		.forge-welcome-hero h1 { font-size: 29px; font-weight: 650; letter-spacing: -0.02em; }
+		.forge-welcome-section h2 { color: var(--vscode-editor-foreground); font-weight: 600; }
+		button.forge-welcome-action {
+			border-radius: var(--vscode-editorArea-cornerRadius, 14px);
+			background: var(--vscode-sideBar-background);
+			border-color: color-mix(in srgb, var(--vscode-sideBar-foreground) 15%, transparent);
+			box-shadow: var(--forge-shell-shadow, none);
+		}
+		button.forge-welcome-action:hover { border-color: var(--forge-control-focus); }
+		.forge-welcome-icon { border-radius: var(--forge-component-radius); }
+	}
+}
+
+/* Forge Launcher V2 — project-first layout, native buttons and recent-project rows. */
+.monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories > .forge-welcome-dashboard.forge-launcher-v2 {
+ max-width: 1000px; padding: 22px clamp(10px, 3vw, 36px); gap: 22px; container-type: inline-size;
+}
+.forge-launcher-v2 .forge-launch-brand { display:flex; align-items:center; gap:16px; min-width:0; padding:12px 0 20px; border-bottom:1px solid var(--vscode-widget-border, transparent); }
+.forge-launcher-v2 .forge-launch-brand h1 { font-size:32px; line-height:1.15; margin:0 0 5px; }
+.forge-launcher-v2 .forge-launch-brand p { font-size:14px; line-height:1.5; margin:0; }
+.forge-launcher-v2 .forge-launch-mark { flex:0 0 58px; height:58px; display:grid; place-items:center; border-radius:16px; font-size:39px; font-weight:750; font-style:italic; background:var(--forge-control-selected,var(--vscode-button-background)); color:var(--forge-control-selected-ink,var(--vscode-button-foreground)); }
+.forge-launcher-v2 .forge-launch-version { margin-inline-start:auto; color:var(--vscode-foreground); font-size:12px; }
+.forge-launcher-v2 .forge-launch-body { display:grid; grid-template-columns:minmax(0, 0.9fr) minmax(0, 1.2fr); gap:24px; align-items:start; }
+.forge-launcher-v2 .forge-launch-actions,.forge-launcher-v2 .forge-launch-recent { min-width:0; }
+.forge-launcher-v2 .forge-launch-actions h2 { font-size:17px; margin:0 0 12px; }
+.forge-launcher-v2 .forge-launch-actions h2.forge-launch-tools-heading { margin-top:22px; }
+.forge-launcher-v2 button.forge-launch-action { display:flex; align-items:center; gap:12px; width:100%; min-height:54px; padding:9px 12px; margin:0 0 6px; box-sizing:border-box; font:inherit; color:var(--vscode-foreground); text-align:left; border:1px solid var(--vscode-widget-border, transparent); border-radius:11px; background:var(--vscode-sideBar-background); cursor:pointer; }
+.forge-launcher-v2 .forge-launch-icon { flex:0 0 31px; height:31px; display:grid; place-items:center; border-radius:8px; background:var(--forge-control-selected,var(--vscode-button-background)); color:var(--forge-control-selected-ink,var(--vscode-button-foreground)); font-size:16px; }
+.forge-launcher-v2 .forge-launch-copy { display:flex; flex-direction:column; gap:4px; min-width:0; overflow-wrap:anywhere; }
+.forge-launcher-v2 .forge-launch-copy strong { font-size:14px; }
+.forge-launcher-v2 .forge-launch-copy > span,.forge-launcher-v2 .forge-launch-hint { font-size:12px; line-height:1.5; color:var(--vscode-foreground); }
+.forge-launcher-v2 .forge-launch-key { margin-inline-start:auto; white-space:nowrap; font-size:11px; }
+.forge-launcher-v2 .forge-launch-hint { margin:0 0 12px; }
+.monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories .forge-launcher-v2 .recently-opened ul { display:flex; flex-direction:column; gap:6px; }
+.monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories .forge-launcher-v2 .recently-opened li.forge-launch-project { position:relative; display:grid; grid-template-columns:32px minmax(0,1fr) 28px; grid-template-rows:auto auto; align-items:center; gap:3px 10px; padding:10px 40px 10px 10px; min-height:60px; }
+.forge-launcher-v2 .forge-launch-project-icon { grid-column:1; grid-row:1 / span 2; font-size:23px; color:var(--vscode-textLink-foreground); }
+.monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories .forge-launcher-v2 .recently-opened li.forge-launch-project > .button-link { grid-column:2; grid-row:1; border:0; padding:2px 0; background:transparent; font-size:14px; }
+.monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories .forge-launcher-v2 .recently-opened li.forge-launch-project > .path { grid-column:2; grid-row:2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.forge-launcher-v2 button.forge-launch-pin { grid-column:3; grid-row:1 / span 2; font-size:20px; line-height:1; background:transparent; color:var(--vscode-foreground); border:1px solid transparent; border-radius:6px; cursor:pointer; padding:3px; }
+.forge-launcher-v2 button.forge-launch-pin[aria-pressed="true"] { color:var(--vscode-textLink-foreground); }
+.forge-launcher-v2 button:is(.forge-launch-action,.forge-launch-pin):hover { border-color:var(--vscode-focusBorder); }
+.forge-launcher-v2 button:is(.forge-launch-action,.forge-launch-pin):focus-visible { outline:2px solid var(--vscode-focusBorder); outline-offset:-2px; }
+@container (max-width: 660px) { .forge-launcher-v2 .forge-launch-body { grid-template-columns:minmax(0,1fr); } .forge-launcher-v2 .forge-launch-key { display:none; } }
+@container (max-width: 320px) { .forge-launcher-v2 .forge-launch-brand { flex-wrap:wrap; } .forge-launcher-v2 .forge-launch-version { margin-inline-start:0; } }

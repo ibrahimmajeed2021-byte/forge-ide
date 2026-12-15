@@ -8,6 +8,7 @@ import { getWindow } from '../../../../base/browser/dom.js';
 import { localize } from '../../../../nls.js';
 import { MenuId, MenuRegistry } from '../../../../platform/actions/common/actions.js';
 import { IConfigurationService, isConfigured } from '../../../../platform/configuration/common/configuration.js';
+import { getForgeCompactLayout } from '../../../common/forgeAppearance.js';
 import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
 import { IAuxiliaryWindowService } from '../../../services/auxiliaryWindow/browser/auxiliaryWindowService.js';
 import { IWorkbenchLayoutService, LayoutSettings, ModernUIDensity, ModernUIEditorTabStyle } from '../../../services/layout/browser/layoutService.js';
@@ -45,6 +46,8 @@ import './media/tabs.css';
 import './connectedEditorTabs.js';
 import './media/connectedPaneTabs.css';
 import './media/titlebar.css';
+import { applyForgeTypography, clearForgeTypography } from './forgeAccessibility.js';
+// Forge Accessibility Studio V2
 import '../../../services/themes/browser/modernTabColorCustomizations.js';
 
 interface IModernUIModule {
@@ -125,7 +128,10 @@ export class ModernUIContribution extends Disposable implements IWorkbenchContri
 		// A config change re-applies to every container (the global `update()`
 		// covers all windows, including auxiliary ones).
 		this._register(this.configurationService.onDidChangeConfiguration(e => {
-			if (e.affectsConfiguration('forge.appearance.interfaceStyle') || e.affectsConfiguration(LayoutSettings.MODERN_UI) || e.affectsConfiguration(LayoutSettings.MODERN_UI_DENSITY) || e.affectsConfiguration(LayoutSettings.MODERN_UI_UPPERCASE_VIEW_HEADERS) || e.affectsConfiguration(LayoutSettings.MODERN_UI_EDITOR_TAB_STYLE)) {
+			if (e.affectsConfiguration('forge.accessibility')) {
+				for (const container of this.layoutService.containers) { applyForgeTypography(container, this.configurationService); }
+			}
+			if (e.affectsConfiguration('forge.appearance.theme') || e.affectsConfiguration('forge.appearance.interfaceStyle') || e.affectsConfiguration(LayoutSettings.MODERN_UI) || e.affectsConfiguration(LayoutSettings.MODERN_UI_DENSITY) || e.affectsConfiguration(LayoutSettings.MODERN_UI_UPPERCASE_VIEW_HEADERS) || e.affectsConfiguration(LayoutSettings.MODERN_UI_EDITOR_TAB_STYLE)) {
 				this.update();
 				// Some modules change layout metrics, so a relayout is required once
 				// their classes and corresponding layout values are updated.
@@ -165,7 +171,7 @@ export class ModernUIContribution extends Disposable implements IWorkbenchContri
 	}
 
 	private isCompact(): boolean {
-		return this.configurationService.getValue<ModernUIDensity>(LayoutSettings.MODERN_UI_DENSITY) === ModernUIDensity.Compact;
+		return getForgeCompactLayout(this.configurationService) ?? (this.configurationService.getValue<ModernUIDensity>(LayoutSettings.MODERN_UI_DENSITY) === ModernUIDensity.Compact);
 	}
 
 	private useConnectedEditorTabs(): boolean {
@@ -200,6 +206,7 @@ export class ModernUIContribution extends Disposable implements IWorkbenchContri
 	}
 
 	private applyTo(container: HTMLElement, enabled: boolean, compact: boolean, useUppercaseViewHeaders: boolean): void {
+		applyForgeTypography(container, this.configurationService);
 		container.classList.toggle(MODERN_UI_CLASS, enabled);
 		container.classList.toggle(MODERN_UI_COMPACT_CLASS, compact);
 		container.classList.toggle(MODERN_UI_TABS_CLASS, enabled);
@@ -229,6 +236,7 @@ export class ModernUIContribution extends Disposable implements IWorkbenchContri
 		// the workbench and laying out its notifications again would only delay closing it.
 		if (!this.lifecycleService.willShutdown) {
 			for (const container of this.layoutService.containers) {
+				clearForgeTypography(container);
 				container.classList.remove(MODERN_UI_CLASS);
 				container.classList.remove(MODERN_UI_COMPACT_CLASS);
 				container.classList.remove(MODERN_UI_TABS_CLASS);
@@ -245,3 +253,5 @@ export class ModernUIContribution extends Disposable implements IWorkbenchContri
 }
 
 registerWorkbenchContribution2(ModernUIContribution.ID, ModernUIContribution, WorkbenchPhase.BlockRestore);
+
+// Forge Editor and Density V2

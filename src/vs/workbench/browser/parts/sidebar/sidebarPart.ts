@@ -5,6 +5,7 @@
 
 import './media/sidebarpart.css';
 import './media/forgeWorkspace.css';
+import { $, append } from '../../../../base/browser/dom.js';
 import { ForgeWorkspaceChromeContext } from './sidebarActions.js';
 import { ActivityBarPosition, getPrimaryActivityBarPosition, IWorkbenchLayoutService, LayoutSettings, Parts, Position as SideBarPosition } from '../../../services/layout/browser/layoutService.js';
 import { SidebarFocusContext, ActiveViewletContext } from '../../../common/contextkeys.js';
@@ -14,7 +15,7 @@ import { IKeybindingService } from '../../../../platform/keybinding/common/keybi
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
 import { contrastBorder } from '../../../../platform/theme/common/colorRegistry.js';
-import { SIDE_BAR_TITLE_FOREGROUND, SIDE_BAR_TITLE_BORDER, SIDE_BAR_BACKGROUND, SIDE_BAR_FOREGROUND, SIDE_BAR_BORDER, SIDE_BAR_DRAG_AND_DROP_BACKGROUND, ACTIVITY_BAR_BADGE_BACKGROUND, ACTIVITY_BAR_BADGE_FOREGROUND, ACTIVITY_BAR_TOP_FOREGROUND, ACTIVITY_BAR_TOP_ACTIVE_BORDER, ACTIVITY_BAR_TOP_INACTIVE_FOREGROUND, ACTIVITY_BAR_TOP_DRAG_AND_DROP_BORDER, COMMAND_CENTER_ACTIVEFOREGROUND, TITLE_BAR_ACTIVE_FOREGROUND, TITLE_BAR_ACTIVE_BACKGROUND } from '../../../common/theme.js';
+import { SIDE_BAR_TITLE_FOREGROUND, SIDE_BAR_TITLE_BACKGROUND, SIDE_BAR_TITLE_BORDER, SIDE_BAR_BACKGROUND, SIDE_BAR_FOREGROUND, SIDE_BAR_BORDER, SIDE_BAR_DRAG_AND_DROP_BACKGROUND, ACTIVITY_BAR_BADGE_BACKGROUND, ACTIVITY_BAR_BADGE_FOREGROUND, ACTIVITY_BAR_TOP_FOREGROUND, ACTIVITY_BAR_TOP_ACTIVE_BORDER, ACTIVITY_BAR_TOP_INACTIVE_FOREGROUND, ACTIVITY_BAR_TOP_DRAG_AND_DROP_BORDER, COMMAND_CENTER_ACTIVEFOREGROUND } from '../../../common/theme.js';
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
 import { IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
 import { AnchorAlignment } from '../../../../base/browser/ui/contextview/contextview.js';
@@ -37,8 +38,9 @@ import { localize, localize2 } from '../../../../nls.js';
 import { IHoverService } from '../../../../platform/hover/browser/hover.js';
 import { VisibleViewContainersTracker } from '../visibleViewContainersTracker.js';
 import { Extensions } from '../../panecomposite.js';
-import { forgeWindowChromeClass } from '../../../common/forgeAppearance.js';
+import { forgeNavigationHeadingHeight, forgeNavigationRowHeight, forgeWindowChromeClass, getForgeNavigationHeight } from '../../../common/forgeAppearance.js';
 import { IToolBarResponsiveBehaviorOptions } from '../../../../base/browser/ui/toolbar/toolbar.js';
+import { ForgeSettings } from '../../../services/themes/common/forge/forgeThemeConfiguration.js';
 
 const PRIMARY_SIDE_BAR_SASH_CLASS = 'primary-sidebar-sash';
 
@@ -96,7 +98,11 @@ export class SidebarPart extends AbstractPaneCompositePart {
 	) {
 		super(
 			Parts.SIDEBAR_PART,
-			{ hasTitle: true, trailingSeparator: false, borderWidth: () => (this.getColor(SIDE_BAR_BORDER) || this.getColor(contrastBorder)) ? 1 : 0 },
+			{
+				hasTitle: true, trailingSeparator: false,
+				borderWidth: () => (this.getColor(SIDE_BAR_BORDER) || this.getColor(contrastBorder)) ? 1 : 0,
+				headerHeight: height => this.useForgeNavigationList ? this.getForgeHeaderHeight(height) : undefined,
+			},
 			SidebarPart.activeViewletSettingsKey,
 			ActiveViewletContext.bindTo(contextKeyService),
 			SidebarFocusContext.bindTo(contextKeyService),
@@ -129,7 +135,9 @@ export class SidebarPart extends AbstractPaneCompositePart {
 
 		this.rememberActivityBarVisiblePosition();
 		this._register(configurationService.onDidChangeConfiguration(e => {
-			if (e.affectsConfiguration(LayoutSettings.ACTIVITY_BAR_LOCATION)) {
+			if (this.forgeChrome && e.affectsConfiguration(ForgeSettings.WorkspaceNavigationLabels)) {
+				this.onDidChangeActivityBarLocation(true);
+			} else if (e.affectsConfiguration(LayoutSettings.ACTIVITY_BAR_LOCATION)) {
 				this.onDidChangeActivityBarLocation();
 			}
 			if (e.affectsConfiguration(LayoutSettings.ACTIVITY_BAR_AUTO_HIDE)) {
@@ -141,6 +149,9 @@ export class SidebarPart extends AbstractPaneCompositePart {
 	}
 
 	private onDidChangeAutoHideViewContainers(e: { before: number; after: number }): void {
+		if (this.useForgeNavigationList) {
+			this.relayout();
+		}
 		// Only update if auto-hide is enabled and composite bar position is top/bottom
 		const activityBarPosition = this.activityBarPosition;
 		const autoHide = this.configurationService.getValue<boolean>(LayoutSettings.ACTIVITY_BAR_AUTO_HIDE);
@@ -229,14 +240,39 @@ export class SidebarPart extends AbstractPaneCompositePart {
 		return this.instantiationService.createInstance(ActivityBarCompositeBar, ViewContainerLocation.Sidebar, this.getCompositeBarOptions(), this.partId, this, undefined);
 	}
 
+	private get useForgeNavigationList(): boolean {
+		return this.forgeChrome && this.activityBarPosition === ActivityBarPosition.TOP
+			&& this.configurationService.getValue<boolean>(ForgeSettings.WorkspaceNavigationLabels) === true;
+	}
+
+	private getForgeHeaderHeight(height: number): number {
+		return getForgeNavigationHeight(height, this.getVisiblePaneCompositeIds().length || this.visibleViewContainersTracker.visibleCount);
+	}
+
+	protected override createHeaderArea(): HTMLElement {
+		const area = super.createHeaderArea();
+		if (this.useForgeNavigationList) {
+			area.classList.add('forge-navigation-list');
+			area.style.setProperty('--forge-navigation-row-height', `${forgeNavigationRowHeight}px`);
+			area.style.setProperty('--forge-navigation-heading-height', `${forgeNavigationHeadingHeight}px`);
+			append(area, $('h2.forge-navigation-heading', undefined, localize('forge.sidebar.workspace', "Workspace")));
+		}
+		return area;
+	}
+
+	protected override getCompositeBarAvailableHeight(height: number): number {
+		return this.useForgeNavigationList ? Math.max(0, this.getForgeHeaderHeight(height) - forgeNavigationHeadingHeight) : height;
+	}
+
 	protected getCompositeBarOptions(): IPaneCompositeBarOptions {
 		return {
 			partContainerClass: 'sidebar',
 			pinnedViewContainersKey: ActivitybarPart.pinnedViewContainersKey,
 			placeholderViewContainersKey: ActivitybarPart.placeholderViewContainersKey,
 			viewContainersWorkspaceStateKey: ActivitybarPart.viewContainersWorkspaceStateKey,
-			icon: true,
-			orientation: ActionsOrientation.HORIZONTAL,
+			icon: !this.useForgeNavigationList,
+			forgeNavigation: this.forgeChrome && this.activityBarPosition === ActivityBarPosition.TOP,
+			orientation: this.useForgeNavigationList ? ActionsOrientation.VERTICAL : ActionsOrientation.HORIZONTAL,
 			recomputeSizes: true,
 			ariaLabel: this.forgeChrome ? localize('forge.workspace.views', "Workspace Views") : undefined,
 			activityHoverOptions: {
@@ -251,15 +287,15 @@ export class SidebarPart extends AbstractPaneCompositePart {
 					}
 				}
 			},
-			compositeSize: 0,
+			compositeSize: this.useForgeNavigationList ? forgeNavigationRowHeight : 0,
 			iconSize: 16,
-			overflowActionSize: 30,
+			overflowActionSize: this.useForgeNavigationList ? forgeNavigationRowHeight : 30,
 			colors: theme => ({
-				activeBackgroundColor: theme.getColor(this.forgeChrome ? TITLE_BAR_ACTIVE_BACKGROUND : SIDE_BAR_BACKGROUND),
-				inactiveBackgroundColor: theme.getColor(this.forgeChrome ? TITLE_BAR_ACTIVE_BACKGROUND : SIDE_BAR_BACKGROUND),
+				activeBackgroundColor: theme.getColor(this.forgeChrome ? SIDE_BAR_TITLE_BACKGROUND : SIDE_BAR_BACKGROUND),
+				inactiveBackgroundColor: theme.getColor(this.forgeChrome ? SIDE_BAR_TITLE_BACKGROUND : SIDE_BAR_BACKGROUND),
 				activeBorderBottomColor: this.forgeChrome ? undefined : theme.getColor(ACTIVITY_BAR_TOP_ACTIVE_BORDER),
 				activeForegroundColor: theme.getColor(this.forgeChrome ? COMMAND_CENTER_ACTIVEFOREGROUND : ACTIVITY_BAR_TOP_FOREGROUND),
-				inactiveForegroundColor: theme.getColor(this.forgeChrome ? TITLE_BAR_ACTIVE_FOREGROUND : ACTIVITY_BAR_TOP_INACTIVE_FOREGROUND),
+				inactiveForegroundColor: theme.getColor(this.forgeChrome ? SIDE_BAR_TITLE_FOREGROUND : ACTIVITY_BAR_TOP_INACTIVE_FOREGROUND),
 				badgeBackground: theme.getColor(ACTIVITY_BAR_BADGE_BACKGROUND),
 				badgeForeground: theme.getColor(ACTIVITY_BAR_BADGE_FOREGROUND),
 				dragAndDropBorder: theme.getColor(ACTIVITY_BAR_TOP_DRAG_AND_DROP_BORDER)

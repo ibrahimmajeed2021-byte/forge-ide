@@ -100,7 +100,8 @@ export function getFloatingPanelMargin(layoutService: IWorkbenchLayoutService): 
  * `--modern-ui-floating-card-outer-margin` in `floatingPanels.css`.
  */
 export function getFloatingPanelOuterMargin(layoutService: IWorkbenchLayoutService): number {
-	return layoutService.isModernUICompact() ? COMPACT_FLOATING_PANEL_OUTER_MARGIN : FLOATING_PANEL_MARGIN;
+	return layoutService.isModernUICompact() ? COMPACT_FLOATING_PANEL_OUTER_MARGIN
+		: layoutService.mainContainer?.classList.contains('forge-window-chrome') ? layoutService.getPanelSpacing() : FLOATING_PANEL_MARGIN;
 }
 
 export const enum ActivityBarPosition {

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/statusbarpart.css';
+import { createForgeStatusCluster } from '../forgeStudioDock.js';
 import { localize } from '../../../../nls.js';
 import { Disposable, DisposableStore, disposeIfDisposable, IDisposable, MutableDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
 import { MultiWindowParts, Part } from '../../part.js';
@@ -18,6 +19,7 @@ import { IWorkspaceContextService, WorkbenchState } from '../../../../platform/w
 import { ColorIdentifier, contrastBorder, activeContrastBorder } from '../../../../platform/theme/common/colorRegistry.js';
 import { EventHelper, addDisposableListener, EventType, clearNode, getWindow, isHTMLElement, $ } from '../../../../base/browser/dom.js';
 import { createStyleSheet } from '../../../../base/browser/domStylesheets.js';
+import { forgeWindowChromeClass } from '../../../common/forgeAppearance.js';
 import { IStorageService } from '../../../../platform/storage/common/storage.js';
 import { ActivityBarPosition, Parts, IWorkbenchLayoutService, LayoutSettings } from '../../../services/layout/browser/layoutService.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
@@ -142,8 +144,11 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 
 	readonly minimumWidth: number = 0;
 	readonly maximumWidth: number = Number.POSITIVE_INFINITY;
-	get minimumHeight(): number { return StatusbarPart.HEIGHT + this.floatingBottomPadding; }
-	get maximumHeight(): number { return StatusbarPart.HEIGHT + this.floatingBottomPadding; }
+	private get forgeStatusHeight(): number {
+		return this.getId() === Parts.STATUSBAR_PART && this.forgeStatusGroups ? (this.layoutService.isModernUICompact() ? 28 : 32) : StatusbarPart.HEIGHT;
+	}
+	get minimumHeight(): number { return this.forgeStatusHeight + this.floatingBottomPadding; }
+	get maximumHeight(): number { return this.minimumHeight; }
 
 	//#endregion
 
@@ -163,6 +168,7 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 
 	private leftItemsContainer: HTMLElement | undefined;
 	private rightItemsContainer: HTMLElement | undefined;
+	private forgeStatusGroups = false;
 
 	private readonly hoverDelegate: WorkbenchHoverDelegate;
 
@@ -243,7 +249,7 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 				this.updateActivityBarPositionClass();
 			}
 			// Signal changes to the main status bar's Modern UI size constraint.
-			if (this.getId() === Parts.STATUSBAR_PART && (e.affectsConfiguration(LayoutSettings.MODERN_UI) || e.affectsConfiguration(LayoutSettings.MODERN_UI_DENSITY))) {
+			if (this.getId() === Parts.STATUSBAR_PART && (e.affectsConfiguration(LayoutSettings.MODERN_UI) || e.affectsConfiguration(LayoutSettings.MODERN_UI_DENSITY) || e.affectsConfiguration('forge.appearance.theme') || e.affectsConfiguration('forge.appearance.interfaceStyle'))) {
 				this._onDidChange.fire(undefined);
 				if (this.element) {
 					this.updateStyles();
@@ -368,12 +374,14 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 				}
 			},
 			dispose: () => {
-				const { needsFullRefresh } = this.doAddOrRemoveModelEntry(viewModelEntry, false);
-				if (needsFullRefresh) {
-					this.appendStatusbarEntries();
-				} else {
-					itemContainer.remove();
-					this.updateCompactEntries();
+				if (!this._store.isDisposed) {
+					const { needsFullRefresh } = this.doAddOrRemoveModelEntry(viewModelEntry, false);
+					if (needsFullRefresh || this.forgeStatusGroups) {
+						this.appendStatusbarEntries();
+					} else {
+						itemContainer.remove();
+						this.updateCompactEntries();
+					}
 				}
 				disposables.dispose();
 			}
@@ -507,25 +515,61 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 		const leftItemsContainer = assertReturnsDefined(this.leftItemsContainer);
 		const rightItemsContainer = assertReturnsDefined(this.rightItemsContainer);
 
-		// Clear containers
+		const focused = this.element.ownerDocument.activeElement;
 		clearNode(leftItemsContainer);
 		clearNode(rightItemsContainer);
 
-		// Append all
-		for (const entry of [
-			...this.viewModel.getEntries(StatusbarAlignment.LEFT),
-			...this.viewModel.getEntries(StatusbarAlignment.RIGHT).reverse() // reversing due to flex: row-reverse
-		]) {
-			const target = entry.alignment === StatusbarAlignment.LEFT ? leftItemsContainer : rightItemsContainer;
-
-			target.appendChild(entry.container);
+		// The view model remains the source of truth for order and keyboard traversal.
+		for (const [target, entries] of [
+			[leftItemsContainer, this.viewModel.getEntries(StatusbarAlignment.LEFT)],
+			[rightItemsContainer, this.viewModel.getEntries(StatusbarAlignment.RIGHT).reverse()],
+		] as const) {
+			let currentGroup: HTMLElement | undefined;
+			let groupName: string | undefined;
+			for (const entry of entries) {
+				if (!this.forgeStatusGroups) {
+					target.appendChild(entry.container);
+					continue;
+				}
+				const nextGroup = this.getForgeStatusGroupName(entry);
+				if (!currentGroup || nextGroup !== groupName) {
+					currentGroup = target.appendChild(createForgeStatusCluster(target.ownerDocument, nextGroup, this.getForgeStatusKind(entry)));
+					groupName = nextGroup;
+				}
+				currentGroup.appendChild(entry.container);
+			}
 		}
 
 		// Update compact entries
 		this.updateCompactEntries();
+		if (isHTMLElement(focused) && this.element.contains(focused)) {
+			focused.focus();
+		}
+	}
+
+	private getForgeStatusKind(entry: IStatusbarViewModelEntry): string {
+		if (entry.id.startsWith('status.editor.') || entry.id.startsWith('status.languageStatus')) { return 'document'; }
+		if (entry.id.startsWith('status.problems') || entry.id === 'status.notifications') { return 'activity'; }
+		return entry.alignment === StatusbarAlignment.LEFT ? 'workspace' : 'services';
+	}
+
+	private getForgeStatusGroupName(entry: IStatusbarViewModelEntry): string {
+		if (entry.id.startsWith('status.editor.') || entry.id.startsWith('status.languageStatus')) {
+			return localize('forge.status.document', "Document Status");
+		}
+		if (entry.id.startsWith('status.problems') || entry.id === 'status.notifications') {
+			return localize('forge.status.activity', "Workbench Activity");
+		}
+		return entry.alignment === StatusbarAlignment.LEFT
+			? localize('forge.status.workspace', "Workspace Status")
+			: localize('forge.status.services', "Services Status");
 	}
 
 	private appendStatusbarEntry(entry: IStatusbarViewModelEntry): void {
+		if (this.forgeStatusGroups) {
+			this.appendStatusbarEntries();
+			return;
+		}
 		const entries = this.viewModel.getEntries(entry.alignment);
 
 		if (entry.alignment === StatusbarAlignment.RIGHT) {
@@ -727,6 +771,15 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 		super.updateStyles();
 
 		const container = assertReturnsDefined(this.getContainer());
+		const forgeStatusGroups = !isHighContrast(this.theme.type) && container.closest(`.monaco-workbench.${forgeWindowChromeClass}`) !== null;
+		container.classList.toggle('forge-studio-status', forgeStatusGroups && this.getId() === Parts.STATUSBAR_PART);
+		if (this.forgeStatusGroups !== forgeStatusGroups && this.leftItemsContainer && this.rightItemsContainer) {
+			this.forgeStatusGroups = forgeStatusGroups;
+			this.appendStatusbarEntries();
+			if (this.getId() === Parts.STATUSBAR_PART) {
+				this._onDidChange.fire(undefined);
+			}
+		}
 		const styleOverride: IStatusbarStyleOverride | undefined = [...this.styleOverrides].sort((a, b) => a.priority - b.priority)[0];
 
 		// Background / foreground colors
@@ -1096,3 +1149,5 @@ export class ScopedStatusbarService extends Disposable implements IStatusbarServ
 }
 
 registerSingleton(IStatusbarService, StatusbarService, InstantiationType.Eager);
+
+// Forge Editor and Density V2

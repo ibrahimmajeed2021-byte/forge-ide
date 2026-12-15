@@ -1,0 +1,9 @@
+/* Forge saved theme library */
+.forge-settings-centre .forge-saved-themes { display:grid;gap:10px;border:1px solid var(--forge-settings-line);border-radius:12px;padding:12px;margin-bottom:14px; }
+.forge-settings-centre .forge-saved-themes h3 { margin:0; }
+.forge-settings-centre .forge-saved-theme-fields { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:8px; }
+.forge-settings-centre .forge-saved-theme-fields label { display:grid;gap:5px;min-width:0; }
+.forge-settings-centre .forge-saved-theme-fields :is(input,select) { width:100%;min-width:0;box-sizing:border-box; }
+.forge-settings-centre .forge-saved-theme-actions { display:flex;flex-wrap:wrap;gap:6px; }
+.forge-settings-centre .forge-saved-theme-preview { min-height:34px;border-radius:8px;border:1px solid var(--forge-settings-line); }
+.forge-settings-centre .forge-saved-theme-status { overflow-wrap:anywhere;min-height:1.4em; }

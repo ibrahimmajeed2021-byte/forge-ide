@@ -256,7 +256,9 @@ export class Dialog extends Disposable {
 		}
 
 		// Toolbar
+		// Forge Menus and Dialogs V2: decorative branding, no new focus targets.
 		const toolbarRowElement = this.element.appendChild($('.dialog-toolbar-row'));
+		toolbarRowElement.appendChild($('span.forge-dialog-brand', { 'aria-hidden': 'true' }, 'Forge'));
 		this.toolbarContainer = toolbarRowElement.appendChild($('.dialog-toolbar'));
 
 		this.applyStyles();

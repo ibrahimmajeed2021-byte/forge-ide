@@ -11,8 +11,10 @@ import { forgeAppearances, forgeComponents, forgeDensities, forgeHexPattern, for
 
 export const enum ForgeSettings {
 	InterfaceStyle = 'forge.appearance.interfaceStyle',
+	WorkspaceNavigationLabels = 'forge.appearance.workspaceNavigationLabels',
 	Theme = 'forge.appearance.theme',
 	Syntax = 'forge.appearance.syntax',
+	LocalPhoto = 'forge.appearance.localPhoto',
 }
 
 const hex: IJSONSchema = { type: 'string', pattern: forgeHexPattern, description: localize('forge.theme.hex', "An opaque hex colour, such as #a37aff.") };
@@ -38,6 +40,11 @@ Registry.as<IConfigurationRegistry>(Extensions.Configuration).registerConfigurat
 	title: localize('forge.appearance', "Forge Appearance"),
 	scope: ConfigurationScope.APPLICATION,
 	properties: {
+		[ForgeSettings.WorkspaceNavigationLabels]: {
+			type: 'boolean',
+			default: false,
+			description: localize('forge.workspace.navigationLabels', "Use a labelled workspace list above the project browser. Turn off to use a compact row of icons."),
+		},
 		[ForgeSettings.InterfaceStyle]: {
 			type: 'string',
 			enum: [...forgeInterfaceStyles],
@@ -55,12 +62,14 @@ Registry.as<IConfigurationRegistry>(Extensions.Configuration).registerConfigurat
 			default: { version: 1 },
 			additionalProperties: false,
 			required: ['version'],
-			description: localize('forge.theme.description', "Overrides the recommended Forge interface palette and window background. Leave Appearance unset for the selected style's recommendation. Auto uses the active colour theme's light or dark appearance."),
+			description: localize('forge.theme.description', "Overrides the recommended Forge interface palette and window background. Leave Appearance unset to match the background brightness (or the style recommendation when no background is set). Auto follows the active editor colour theme."),
 			properties: {
 				version: { type: 'integer', enum: [1] },
 				appearance: { type: 'string', enum: [...forgeAppearances] },
 				density: { type: 'string', enum: [...forgeDensities] },
 				accent: { ...hex, description: localize('forge.theme.accent', "Overrides the accent derived from the title bar background.") },
+				matchContent: { type: 'boolean', default: true, description: localize('forge.theme.matchContent', "Tint workspace and content surfaces for custom backgrounds and accents. Explicit editor and terminal colour overrides are preserved.") },
+				matchControls: { type: 'boolean', default: true, description: localize('forge.theme.matchControls', "Match additional workbench control colours to the Forge accent. Explicit colour customizations take precedence.") },
 				background: {
 					description: localize('forge.theme.background', "Sets a solid colour or a linear gradient for the title bar."),
 					oneOf: [
@@ -99,6 +108,14 @@ Registry.as<IConfigurationRegistry>(Extensions.Configuration).registerConfigurat
 					properties: Object.fromEntries(forgeComponents.map(id => [id, component])),
 				},
 			},
+		},
+		[ForgeSettings.LocalPhoto]: {
+			type: 'object',
+			default: {},
+			scope: ConfigurationScope.APPLICATION_MACHINE,
+			ignoreSync: true,
+			disallowSyncIgnore: true,
+			description: localize('forge.photo.description', "Local raster artwork and photo preferences. Use Forge Theme Studio to manage this machine-specific setting."),
 		},
 		[ForgeSettings.Syntax]: {
 			type: 'object',

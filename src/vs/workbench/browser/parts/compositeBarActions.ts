@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/paneCompositePart.css';
+import { renderForgeNavigationLabel } from './forgeStudioNavigation.js';
 import { localize } from '../../../nls.js';
 import { Action, IAction, Separator } from '../../../base/common/actions.js';
 import { $, addDisposableListener, append, clearNode, EventHelper, EventType, getDomNodePagePosition, hide, show } from '../../../base/browser/dom.js';
@@ -151,6 +152,7 @@ export interface ICompositeBarActionViewItemOptions extends IActionViewItemOptio
 	readonly hoverOptions: IActivityHoverOptions;
 	readonly hasPopup?: boolean;
 	readonly compact?: boolean;
+	readonly forgeNavigation?: boolean;
 }
 
 export class CompositeBarActionViewItem extends BaseActionViewItem {
@@ -234,6 +236,7 @@ export class CompositeBarActionViewItem extends BaseActionViewItem {
 		super.render(container);
 
 		this.container = container;
+		this.container.dataset.viewId = this.compositeBarActionItem.id;
 		if (this.options.icon) {
 			this.container.classList.add('icon');
 		}
@@ -400,9 +403,12 @@ export class CompositeBarActionViewItem extends BaseActionViewItem {
 			this.label.classList.add(...this.compositeBarActionItem.classNames);
 		}
 
-		if (!this.options.icon) {
-			this.label.textContent = this.action.label;
+		// Use new Forge markup for our own workspace destinations. Retain the
+		// existing label and action host for custom extension destinations.
+		if (this.options.forgeNavigation && renderForgeNavigationLabel(this.label, this.compositeBarActionItem.id, this.action.label, !!this.options.icon)) {
+			return;
 		}
+		this.label.textContent = this.options.icon ? '' : this.action.label;
 	}
 
 	private updateTitle(): void {

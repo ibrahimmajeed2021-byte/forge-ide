@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/multieditortabscontrol.css';
+import { createForgeDocumentFace, createForgeDocumentAction, createForgeDocumentIdentity, updateForgeDocumentIdentity, ForgeDocumentStripTools } from './forgeStudioDocuments.js';
 import { isLinux, isMacintosh, isWindows } from '../../../../base/common/platform.js';
 import { shorten } from '../../../../base/common/labels.js';
 import { EditorResourceAccessor, Verbosity, IEditorPartOptions, SideBySideEditor, DEFAULT_EDITOR_ASSOCIATION, EditorInputCapabilities, IUntypedEditorInput, preventEditorClose, EditorCloseMethod, EditorsOrder, IToolbarActions } from '../../../common/editor.js';
@@ -14,6 +15,7 @@ import { EventType as TouchEventType, GestureEvent, Gesture } from '../../../../
 import { KeyCode } from '../../../../base/common/keyCodes.js';
 import { ResourceLabels, IResourceLabel, DEFAULT_LABELS_CONTAINER } from '../../labels.js';
 import { ActionBar } from '../../../../base/browser/ui/actionbar/actionbar.js';
+import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IContextMenuService } from '../../../../platform/contextview/browser/contextView.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
@@ -259,13 +261,25 @@ export class MultiEditorTabsControl extends EditorTabsControl {
 		}
 	}
 
+	private get usesForgeDocumentStrip(): boolean {
+		return !!this.parent.closest('.monaco-workbench.forge-window-chrome.modern-ui-tabs:not(.hc-black, .hc-light, .modern-ui-connected-editor-tabs) .part.editor')
+			&& this.parent.classList.contains('tabs') && !getWindow(this.parent).matchMedia('(forced-colors: active)').matches;
+	}
+
+	protected override get tabHeight(): number {
+		if (this.usesForgeDocumentStrip) {
+			return this.groupsView.partOptions.tabHeight === 'compact' ? 36 : 44;
+		}
+		return super.tabHeight;
+	}
+
 	protected override create(parent: HTMLElement): HTMLElement {
 		super.create(parent);
 
 		this.titleContainer = parent;
 
 		// Tabs and Actions Container (are on a single row with flex side-by-side)
-		this.tabsAndActionsContainer = $(`.tabs-and-actions-container.${PART_GRID_TOP_STRIP_CLASS}`);
+		this.tabsAndActionsContainer = $(`.tabs-and-actions-container.forge-document-strip.${PART_GRID_TOP_STRIP_CLASS}`);
 		this.titleContainer.appendChild(this.tabsAndActionsContainer);
 
 		this.stickyTabsBackground = $('.sticky-tabs-background', { 'aria-hidden': true });
@@ -307,6 +321,18 @@ export class MultiEditorTabsControl extends EditorTabsControl {
 		this.editorToolbarsContainer = $('.editor-toolbars');
 		this.tabsAndActionsContainer.appendChild(this.editorToolbarsContainer);
 		this.createEditorActionsToolBar(this.editorToolbarsContainer, ['editor-actions']);
+		this._register(new ForgeDocumentStripTools(this.editorToolbarsContainer, () => {
+			// Use the same editor service and group targeting as double-clicking the tab bar.
+			this.editorService.openEditor({ resource: undefined, options: { pinned: true, index: this.groupView.count, override: DEFAULT_EDITOR_ASSOCIATION.id } }, this.groupView.id).catch(error => {
+				this.instantiationService.invokeFunction(accessor => accessor.get(INotificationService).error(error));
+			});
+		}, () => {
+			this.groupView.focus();
+			const commandService = this.instantiationService.invokeFunction(accessor => accessor.get(ICommandService));
+			commandService.executeCommand('workbench.action.showEditorsInActiveGroup').catch(error => {
+				this.instantiationService.invokeFunction(accessor => accessor.get(INotificationService).error(error));
+			});
+		}));
 
 		// Set tabs control visibility
 		this.updateTabsControlVisibility();
@@ -317,6 +343,13 @@ export class MultiEditorTabsControl extends EditorTabsControl {
 	private get tabCount(): number {
 		const tabsContainer = assertReturnsDefined(this.tabsContainer);
 		return this.addTabContainer ? tabsContainer.children.length - 1 : tabsContainer.children.length;
+	}
+
+	setEditorToolbarHost(host: HTMLElement | undefined): void {
+		const target = host ?? this.tabsAndActionsContainer;
+		if (this.editorToolbarsContainer && target && this.editorToolbarsContainer.parentElement !== target) {
+			target.appendChild(this.editorToolbarsContainer);
+		}
 	}
 
 	private appendTab(tab: HTMLElement, tabsContainer: HTMLElement): void {
@@ -1016,7 +1049,7 @@ export class MultiEditorTabsControl extends EditorTabsControl {
 	private createTab(tabIndex: number, tabsContainer: HTMLElement, tabsScrollbar: ScrollableElement): HTMLElement {
 
 		// Tab Container
-		const tabContainer = $('.tab', {
+		const tabContainer = $('.tab.forge-document-card-tab', {
 			draggable: true,
 			role: 'tab'
 		});
@@ -1026,7 +1059,7 @@ export class MultiEditorTabsControl extends EditorTabsControl {
 
 		// Modern UI fill and shoulder masks. Real elements leave the tab's
 		// pseudo-elements available for drop-target indicators.
-		const tabFillContainer = $('.tab-fill', { 'aria-hidden': true });
+		const tabFillContainer = createForgeDocumentFace(tabContainer.ownerDocument);
 		tabContainer.appendChild(tabFillContainer);
 		const tabConnectedEdgeContainer = $('.tab-connected-edge', { 'aria-hidden': true });
 		tabContainer.appendChild(tabConnectedEdgeContainer);
@@ -1038,6 +1071,7 @@ export class MultiEditorTabsControl extends EditorTabsControl {
 		tabContainer.appendChild(tabBorderTopContainer);
 
 		// Tab Editor Label
+		tabContainer.appendChild(createForgeDocumentIdentity(tabContainer.ownerDocument));
 		const editorLabel = this.tabResourceLabels.create(tabContainer, { hoverTargetOverride: tabContainer });
 
 		// Tab Actions
@@ -1050,7 +1084,11 @@ export class MultiEditorTabsControl extends EditorTabsControl {
 			get editorIndex() { return that.toEditorIndex(tabIndex); }
 		});
 
-		const tabActionBar = new ActionBar(tabActionsContainer, { ariaLabel: localize('ariaLabelTabActions', "Tab actions"), actionRunner: tabActionRunner });
+		const tabActionBar = new ActionBar(tabActionsContainer, {
+			ariaLabel: localize('ariaLabelTabActions', "Tab actions"),
+			actionRunner: tabActionRunner,
+			actionViewItemProvider: (action, options) => createForgeDocumentAction(action, options),
+		});
 		const tabActionListener = tabActionBar.onWillRun(e => {
 			if (e.action.id === this.closeEditorAction.id || e.action.id === this.closeOtherEditorTabsInGroupAction.id) {
 				this.blockRevealActiveTabOnce();
@@ -1896,6 +1934,8 @@ export class MultiEditorTabsControl extends EditorTabsControl {
 			}
 		);
 
+		updateForgeDocumentIdentity(tabContainer, resource && !editor.getIcon() ? basenameOrAuthority(resource) : undefined);
+
 		// Tests helper
 		if (resource) {
 			tabContainer.setAttribute('data-resource-name', basenameOrAuthority(resource));
@@ -2046,6 +2086,7 @@ export class MultiEditorTabsControl extends EditorTabsControl {
 		if (!this.visible) {
 			height = 0;
 		} else if (
+			(this.usesForgeDocumentStrip && this.tabsAndActionsContainer && this.tabsAndActionsContainer.offsetHeight > 0) ||
 			(this.groupsView.partOptions.wrapTabs && this.tabsAndActionsContainer?.classList.contains('wrapping')) ||
 			(this.parent.closest(CONNECTED_EDITOR_TABS_SELECTOR) && this.tabsAndActionsContainer)
 		) {
@@ -2061,6 +2102,7 @@ export class MultiEditorTabsControl extends EditorTabsControl {
 
 		// Remember dimensions that we get
 		Object.assign(this.dimensions, dimensions);
+		this.tabsAndActionsContainer?.classList.toggle('forge-document-narrow', dimensions.container.width < 540);
 
 		if (this.visible) {
 			if (!this.layoutScheduler.value) {
@@ -2248,7 +2290,7 @@ export class MultiEditorTabsControl extends EditorTabsControl {
 	private doLayoutTabsWrapping(dimensions: IEditorTitleControlDimensions, forceTabsWrapMultiLine?: boolean): boolean {
 		const [tabsAndActionsContainer, tabsContainer, editorToolbarsContainer, tabsScrollbar] = assertReturnsAllDefined(this.tabsAndActionsContainer, this.tabsContainer, this.editorToolbarsContainer, this.tabsScrollbar);
 
-		const editorToolbarWidth = () => editorToolbarsContainer.offsetWidth;
+		const editorToolbarWidth = () => editorToolbarsContainer.parentElement === tabsAndActionsContainer ? editorToolbarsContainer.offsetWidth : 0;
 
 		// Handle wrapping tabs according to setting:
 		// - enabled: only add class if tabs wrap and don't exceed available dimensions
@@ -2420,7 +2462,8 @@ export class MultiEditorTabsControl extends EditorTabsControl {
 		// Fit tabs of the modern UI shrink to make room, see their maximum width
 		const modernFit = lastTab.classList.contains('sizing-fit') && !!this.parent.closest('.modern-ui-tabs');
 		const tabWidth = modernFit ? Math.min(lastTab.offsetWidth, MultiEditorTabsControl.TAB_WIDTH.shrink) : lastTab.offsetWidth;
-		const rowWidth = tabWidth + gutter * 2 + addTabContainer.offsetWidth + editorToolbarsContainer.offsetWidth;
+		const toolbarWidth = editorToolbarsContainer.parentElement === tabsAndActionsContainer ? editorToolbarsContainer.offsetWidth : 0;
+		const rowWidth = tabWidth + gutter * 2 + addTabContainer.offsetWidth + toolbarWidth;
 		if (rowWidth > Math.min(tabsContainer.offsetWidth, getContentWidth(tabsAndActionsContainer))) {
 			return;
 		}
@@ -2470,11 +2513,12 @@ export class MultiEditorTabsControl extends EditorTabsControl {
 		const desiredInset = Number.parseFloat(rightToLeft ? leadingTabStyle.paddingRight : leadingTabStyle.paddingLeft);
 		const tabsBounds = tabsContainer.getBoundingClientRect();
 		const addTabBounds = addTabContainer.getBoundingClientRect();
-		const toolbarBounds = editorToolbarsContainer.getBoundingClientRect();
+		const toolbarInTabs = editorToolbarsContainer.parentElement === this.tabsAndActionsContainer;
+		const toolbarBounds = toolbarInTabs ? editorToolbarsContainer.getBoundingClientRect() : undefined;
 		const scale = tabsContainer.offsetWidth > 0 ? tabsBounds.width / tabsContainer.offsetWidth : 1;
 		const backingEndInset = Number.parseFloat(targetWindow.getComputedStyle(addTabContainer, '::before').getPropertyValue('inset-inline-end'));
 		const backingOverflow = Number.isFinite(backingEndInset) ? Math.max(0, -backingEndInset) : 0;
-		const availableInset = (rightToLeft ? addTabBounds.left - toolbarBounds.right : toolbarBounds.left - addTabBounds.right) / scale - backingOverflow;
+		const availableInset = (rightToLeft ? addTabBounds.left - (toolbarBounds?.right ?? tabsBounds.left) : (toolbarBounds?.left ?? tabsBounds.right) - addTabBounds.right) / scale - backingOverflow;
 		const effectiveInset = Math.min(desiredInset, Math.max(0, availableInset));
 		addTabContainer.style.setProperty('--modern-ui-editor-tab-left-inset', `${effectiveInset}px`);
 	}

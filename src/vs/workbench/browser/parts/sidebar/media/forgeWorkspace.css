@@ -4,17 +4,25 @@
  *--------------------------------------------------------------------------------------------*/
 
 @media (forced-colors: none) {
+	.monaco-workbench.mac.forge-window-chrome {
+		font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+	}
+
 	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .part.sidebar {
 		> .header-or-footer {
 			padding-inline: var(--forge-control-inset);
-			background-color: var(--vscode-titleBar-activeBackground);
-			background-image: var(--forge-title-image);
-			border-color: var(--forge-window-edge);
-			color: var(--vscode-titleBar-activeForeground);
+			background-color: var(--vscode-sideBarTitle-background);
+			border-color: var(--vscode-sideBar-border);
+			color: var(--vscode-sideBarTitle-foreground);
 			align-items: center;
 
+			> .composite-bar-container > .composite-bar > .monaco-action-bar .action-item:not(.icon) {
+				padding-inline: var(--forge-control-inset);
+				font-weight: var(--forge-label-weight);
+			}
+
 			> .composite-bar-container > .composite-bar > .monaco-action-bar .action-item.icon {
-				--vscode-activityBarTop-foreground: var(--vscode-titleBar-activeForeground);
+				--vscode-activityBarTop-foreground: var(--vscode-sideBarTitle-foreground);
 				box-sizing: border-box;
 				inline-size: var(--vscode-spacing-size280);
 				block-size: var(--vscode-spacing-size280);
@@ -45,10 +53,14 @@
 					background-color: var(--vscode-commandCenter-activeBackground);
 				}
 
-				&:hover,
+				&:hover:not(.checked) {
+					background-color: var(--vscode-toolbar-hoverBackground);
+				}
+
 				&:focus-visible,
 				&:has(.action-label:focus-visible) {
-					box-shadow: inset 0 0 0 var(--vscode-strokeThickness) var(--vscode-activityBarTop-foreground);
+					outline: var(--vscode-strokeThickness) solid var(--vscode-activityBarTop-foreground);
+					outline-offset: calc(-1 * var(--vscode-strokeThickness));
 				}
 			}
 		}
@@ -117,4 +129,344 @@
 			}
 		}
 	}
+
+	.monaco-workbench.forge-window-chrome.forge-original-icons:not(.hc-black, .hc-light) .part.sidebar > .header-or-footer .action-label {
+		&.codicon-explorer-view-icon { --forge-navigation-symbol: url('../../../media/forge-symbols/explorer.svg'); }
+		&.codicon-search-view-icon { --forge-navigation-symbol: url('../../../media/forge-symbols/search.svg'); }
+		&.codicon-source-control-view-icon { --forge-navigation-symbol: url('../../../media/forge-symbols/source.svg'); }
+		&.codicon-run-view-icon { --forge-navigation-symbol: url('../../../media/forge-symbols/run.svg'); }
+		&.codicon-extensions-view-icon { --forge-navigation-symbol: url('../../../media/forge-symbols/extensions.svg'); }
+
+		&:is(.codicon-explorer-view-icon, .codicon-search-view-icon, .codicon-source-control-view-icon, .codicon-run-view-icon, .codicon-extensions-view-icon)::before {
+			content: '';
+			inline-size: var(--vscode-codiconFontSize);
+			block-size: var(--vscode-codiconFontSize);
+			background-color: currentColor;
+			mask: var(--forge-navigation-symbol) center / contain no-repeat;
+		}
+	}
+}
+
+@media (forced-colors: none) {
+	.monaco-workbench.forge-window-chrome .part.sidebar > .forge-navigation-list {
+		flex-direction: column;
+		align-items: stretch;
+		justify-content: start;
+		overflow: hidden;
+
+		> .forge-navigation-heading {
+			order: -1;
+			display: flex;
+			align-items: center;
+			align-self: stretch;
+			justify-content: start;
+			flex: 0 0 var(--forge-navigation-heading-height);
+			margin: 0;
+			padding-inline: var(--forge-control-inset);
+			font-size: var(--vscode-fontSize-label1);
+			font-weight: var(--vscode-fontWeight-semiBold);
+		}
+
+		> .composite-bar-container {
+			width: 100%;
+			min-width: 0;
+		}
+
+		> .composite-bar-container > .composite-bar > .monaco-action-bar > .actions-container {
+			display: flex;
+			flex-direction: column;
+			align-items: stretch;
+
+			> .action-item {
+				box-sizing: border-box;
+				width: 100%;
+				height: var(--forge-navigation-row-height);
+				min-height: var(--forge-navigation-row-height);
+				margin: 0;
+				padding-inline: var(--forge-control-inset);
+				justify-content: start;
+				text-align: start;
+				border-inline-start: calc(2 * var(--vscode-strokeThickness)) solid transparent;
+
+				&.checked {
+					background: var(--vscode-list-inactiveSelectionBackground);
+					border-inline-start-color: var(--vscode-sideBarTitle-foreground);
+				}
+
+				&:hover:not(.checked) {
+					background: var(--vscode-toolbar-hoverBackground);
+				}
+
+				&:focus-visible,
+				&:has(.action-label:focus-visible) {
+					outline: var(--vscode-strokeThickness) solid var(--vscode-focusBorder);
+					outline-offset: calc(-1 * var(--vscode-strokeThickness));
+				}
+
+				> .action-label {
+					display: flex;
+					align-items: center;
+					justify-content: start;
+					min-width: 0;
+					padding-inline: var(--vscode-spacing-size40);
+					text-align: start;
+					line-height: normal;
+					letter-spacing: normal;
+					text-transform: none;
+				}
+
+				> .active-item-indicator {
+					display: none;
+				}
+			}
+		}
+	}
+
+	.monaco-workbench.forge-window-chrome.forge-original-icons .part.sidebar > .forge-navigation-list > .composite-bar-container > .composite-bar > .monaco-action-bar .action-item {
+		&[data-view-id="workbench.view.explorer"] { --forge-navigation-symbol: url('../../../media/forge-symbols/explorer.svg'); }
+		&[data-view-id="workbench.view.search"] { --forge-navigation-symbol: url('../../../media/forge-symbols/search.svg'); }
+		&[data-view-id="workbench.view.scm"] { --forge-navigation-symbol: url('../../../media/forge-symbols/source.svg'); }
+		&[data-view-id="workbench.view.debug"] { --forge-navigation-symbol: url('../../../media/forge-symbols/run.svg'); }
+		&[data-view-id="workbench.view.extensions"] { --forge-navigation-symbol: url('../../../media/forge-symbols/extensions.svg'); }
+
+		&[data-view-id]:not(.icon) > .action-label::before {
+			content: '';
+			display: block;
+			position: static;
+			transform: none;
+			flex: 0 0 var(--vscode-codiconFontSize, 16px);
+			width: var(--vscode-codiconFontSize, 16px);
+			height: var(--vscode-codiconFontSize, 16px);
+			margin-inline-end: var(--forge-control-inset);
+			background: currentColor;
+			mask: var(--forge-navigation-symbol, url('../../../media/forge-symbols/mark.svg')) center / contain no-repeat;
+		}
+	}
+
+	.monaco-workbench .forge-project-column-header,
+	.monaco-workbench .forge-project-path {
+		display: none;
+	}
+
+	.monaco-workbench.forge-window-chrome .part.sidebar :is(.forge-project-column-header, .forge-project-path):not([hidden]) {
+		display: flex;
+		box-sizing: border-box;
+		align-items: center;
+		gap: var(--vscode-spacing-size40);
+		overflow: auto hidden;
+		scrollbar-width: none;
+		padding-inline: var(--forge-control-inset);
+		background: var(--vscode-sideBarTitle-background);
+		color: var(--vscode-sideBarTitle-foreground);
+
+		> button {
+			flex: none;
+			padding-inline: var(--vscode-spacing-size40);
+			border: 0;
+			background: transparent;
+			color: inherit;
+			font: inherit;
+			line-height: var(--vscode-spacing-size200);
+			white-space: nowrap;
+
+			&:hover {
+				background: var(--vscode-toolbar-hoverBackground);
+			}
+
+			&:focus-visible {
+				outline: var(--vscode-strokeThickness) solid var(--vscode-focusBorder);
+			}
+		}
+	}
+
+	.monaco-workbench.forge-window-chrome .part.sidebar .forge-project-column-header {
+		justify-content: space-between;
+		border-block-end: var(--vscode-strokeThickness) solid var(--vscode-sideBar-border);
+		font-weight: var(--vscode-fontWeight-semiBold);
+	}
+
+	.monaco-workbench.forge-window-chrome .part.sidebar .forge-project-path {
+		border-block-start: var(--vscode-strokeThickness) solid var(--vscode-sideBar-border);
+
+		> button + button::before {
+			content: '/';
+			margin-inline-end: var(--vscode-spacing-size40);
+		}
+	}
+
+	.monaco-workbench.forge-window-chrome .part.sidebar .forge-project-column-header:not([hidden]) + .explorer-folders-view {
+		height: auto;
+	}
+}
+
+@media (forced-colors: active) {
+	.monaco-workbench :is(.forge-project-column-header, .forge-project-path) { display: none; }
+}
+
+/* The horizontal navigator is one control group within the file sidebar, never a separate rail. */
+@media (forced-colors: none) {
+	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .part.sidebar > .header-or-footer:not(.forge-navigation-list) > .composite-bar-container {
+		border-radius: var(--vscode-cornerRadius-large);
+		background-color: var(--vscode-commandCenter-background);
+	}
+	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .part.sidebar > .header-or-footer:not(.forge-navigation-list) .action-item.icon.checked {
+		background-color: var(--forge-control-selected);
+		color: var(--forge-control-selected-ink);
+	}
+}
+
+/* One horizontal navigator; distribute remaining space without changing
+ * measured item widths or the composite bar's overflow calculation. */
+@media (forced-colors: none) {
+	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .part.sidebar > .header-or-footer:not(.forge-navigation-list) {
+		background: transparent;
+		box-shadow: none;
+		border-color: transparent;
+		padding-inline: 4px;
+		> .composite-bar-container {
+			min-width: 0;
+			border-radius: var(--forge-component-radius);
+			background: color-mix(in srgb, var(--vscode-sideBar-foreground) 6%, var(--vscode-sideBar-background));
+			box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vscode-sideBar-foreground) 13%, transparent);
+			> .composite-bar, > .composite-bar > .monaco-action-bar { width: 100%; min-width: 0; }
+			> .composite-bar > .monaco-action-bar > .actions-container {
+				width: 100%;
+				justify-content: space-around;
+				align-items: center;
+				> .action-item.icon { border-radius: var(--forge-component-radius); }
+				> .action-item.icon.checked {
+					background: var(--forge-control-selected);
+					box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--forge-control-selected-ink) 18%, transparent);
+					> .action-label { color: var(--forge-control-selected-ink) !important; }
+				}
+			}
+		}
+	}
+	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .part.sidebar {
+		> .composite.title { background-image: none; background-color: var(--vscode-sideBar-background); }
+		> .composite.title > .title-label h2 { letter-spacing: 0; font-weight: 600; }
+		.forge-project-column-header, .forge-project-path {
+			background: var(--vscode-sideBar-background);
+			border-color: color-mix(in srgb, var(--vscode-sideBar-foreground) 12%, transparent);
+			> button { border-radius: var(--forge-component-radius); }
+		}
+		.explorer-folders-view .monaco-list:not(.dragging, .drop-target) .monaco-list-row.selected:not(.drop-target, .drop-target-before, .drop-target-after) {
+			box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 20%, transparent);
+			border-radius: var(--forge-component-radius);
+		}
+	}
+}
+
+/* Forge project symbols: apply only over the stock file icon theme.
+ * Third-party file and product icon themes remain authoritative. */
+@media (forced-colors: none) {
+ .monaco-workbench.forge-window-chrome.forge-default-file-icons:not(.hc-black, .hc-light) .part.sidebar .explorer-folders-view.show-file-icons {
+  :is(.folder-icon, .rootfolder-icon)::before {
+   content: '';
+   background-image: none;
+   background-color: var(--vscode-sideBar-foreground);
+   mask: url('../../../media/forge-symbols/folder.svg') left center / 16px 16px no-repeat;
+   -webkit-mask: url('../../../media/forge-symbols/folder.svg') left center / 16px 16px no-repeat;
+   width: 16px;
+   flex: 0 0 16px;
+   margin-inline-end: 4px;
+   padding: 0;
+  }
+  .monaco-tl-twistie.collapsible:not(.collapsed) + .monaco-tl-contents :is(.folder-icon, .rootfolder-icon)::before {
+   mask-image: url('../../../media/forge-symbols/folder-open.svg');
+   -webkit-mask-image: url('../../../media/forge-symbols/folder-open.svg');
+  }
+  &.align-icons-and-twisties .monaco-tl-twistie:not(.force-twistie):not(.collapsible, .force-no-twistie) {
+   width: 16px !important;
+  }
+ }
+ .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .part.sidebar {
+  .forge-project-column-header {
+   background: transparent;
+   border-block-end-color: transparent;
+   > button {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding-inline: 8px;
+    border-radius: var(--forge-component-radius);
+    background: color-mix(in srgb, var(--vscode-sideBar-foreground) 8%, transparent);
+    font-weight: 500;
+    &:hover { background: var(--vscode-toolbar-hoverBackground); }
+   }
+  }
+  .forge-project-path > button[aria-current="location"] { font-weight: 600; }
+ }
+ .monaco-workbench.forge-window-chrome.forge-original-icons:not(.hc-black, .hc-light) .part.sidebar .forge-project-column-header > button::before {
+  content: '';
+  display: inline-block;
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  background-color: currentColor;
+  mask: url('../../../media/forge-symbols/sort.svg') center / contain no-repeat;
+ }
+ .monaco-workbench.forge-window-chrome.forge-original-icons:not(.hc-black, .hc-light) .part.sidebar .forge-project-column-header > .forge-project-filter::before {
+  mask-image: url('../../../media/forge-symbols/search.svg');
+ }
+}
+
+/* Forge Studio navigation and project controls: actual component markup, not icon masks. */
+@media (forced-colors: none) {
+ .monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .part.sidebar {
+  > .header-or-footer .forge-studio-navigation-face { display: none; }
+  > .header-or-footer:not(.forge-navigation-list) .forge-studio-navigation-label { inline-size: 100%; block-size: 100%; }
+  > .header-or-footer:not(.forge-navigation-list) .action-item.icon:has(.forge-studio-navigation-label) {
+   background: transparent;
+   box-shadow: none;
+   border-radius: 9px;
+   min-inline-size: 0;
+  }
+  > .header-or-footer:not(.forge-navigation-list) .action-item.icon.checked:has(.forge-studio-navigation-label) {
+   background: var(--forge-control-selected);
+   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--forge-control-selected-ink) 21%, transparent);
+  }
+  > .header-or-footer:not(.forge-navigation-list) .action-item.icon:hover:not(.checked):has(.forge-studio-navigation-label) { background: var(--vscode-toolbar-hoverBackground); }
+  .forge-studio-project-header {
+   justify-content: space-between;
+   gap: 6px;
+   padding: 3px 8px;
+   container-type: inline-size;
+   background: var(--vscode-sideBar-background);
+   overflow: hidden;
+  }
+  .forge-studio-project-heading { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .forge-studio-project-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+  .forge-studio-project-button {
+   display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+   height: 26px; min-width: 28px; padding: 0 7px; border: 1px solid color-mix(in srgb, var(--vscode-sideBar-foreground) 14%, transparent);
+   border-radius: 8px; color: var(--vscode-sideBar-foreground); background: color-mix(in srgb, var(--vscode-sideBar-foreground) 5%, var(--vscode-sideBar-background)); font: inherit;
+  }
+  .forge-studio-project-button:hover { background: var(--vscode-toolbar-hoverBackground); }
+  .forge-studio-project-button:focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: -2px; }
+  .forge-studio-project-button svg, .forge-studio-project-path svg { width: 15px; height: 15px; flex: none; }
+  .forge-studio-project-path { gap: 2px; padding-inline: 6px; }
+  .forge-studio-project-path > button { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
+  .forge-studio-project-path > button + button::before { content: none; }
+  .forge-studio-project-path > button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @container (max-width: 225px) { .forge-studio-project-button > span { display: none; } }
+ }
+ .monaco-workbench.forge-window-chrome.forge-original-icons:not(.hc-black, .hc-light) .part.sidebar > .header-or-footer {
+  .forge-studio-navigation-label::before { display: none !important; content: none !important; }
+  .forge-studio-navigation-face { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; pointer-events: none; }
+  .forge-studio-navigation-face > svg { width: 18px; height: 18px; flex: none; }
+  .forge-studio-navigation-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+ }
+ /* In labelled navigation mode retain original names, even when a custom icon theme is active. */
+ .monaco-workbench.forge-window-chrome:not(.forge-original-icons, .hc-black, .hc-light) .part.sidebar > .forge-navigation-list .forge-studio-navigation-face { display: inline-flex; min-width: 0; }
+ .monaco-workbench.forge-window-chrome:not(.forge-original-icons, .hc-black, .hc-light) .part.sidebar > .forge-navigation-list .forge-studio-navigation-face > svg { display: none; }
+}
+/* Forced-colors keeps native icon glyphs; labelled names must still be visible. */
+@media (forced-colors: active) {
+ .forge-studio-navigation-face > svg { display: none; }
+}
+
+.forge-studio-navigation-face > svg { display: none; }
+@media (forced-colors: none) {
+ .monaco-workbench.forge-window-chrome.forge-original-icons:not(.hc-black, .hc-light) .part.sidebar > .header-or-footer .forge-studio-navigation-face > svg { display: block; }
 }

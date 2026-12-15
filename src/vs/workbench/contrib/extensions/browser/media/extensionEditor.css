@@ -905,3 +905,22 @@
 		}
 	}
 }
+
+
+/* Forge Marketplace V2 */
+@media (forced-colors: none) {
+	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .extension-editor > .header {
+		margin: 10px 0 8px;
+		padding: 14px;
+		border-radius: 14px;
+		border: 1px solid var(--vscode-editorGroupHeader-tabsBorder, transparent);
+		background-color: var(--vscode-editorWidget-background, var(--vscode-editor-background));
+		box-shadow: none;
+	}
+	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .extension-editor > .header > .icon-container .extension-icon .icon { border-radius: 16px; }
+	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .extension-editor > .header > .details > .title { flex-wrap: wrap; gap: 4px; }
+	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .extension-editor > .header > .details > .title > .name { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .extension-editor > .header > .details > .subtitle { gap: 2px; }
+	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .extension-editor > .header > .details > .actions-status-container { margin-top: 14px; }
+	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .extension-editor > .body > .navbar { border-radius: 8px; background: var(--vscode-editorGroupHeader-tabsBackground, var(--vscode-editor-background)); }
+}

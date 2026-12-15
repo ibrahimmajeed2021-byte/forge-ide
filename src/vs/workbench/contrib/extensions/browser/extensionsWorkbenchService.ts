@@ -558,7 +558,7 @@ export class Extension implements IExtension {
 
 		if (this.type === ExtensionType.System) {
 			return Promise.resolve(`# ${this.displayName || this.name}
-**Notice:** This extension is bundled with Visual Studio Code. It can be disabled but not uninstalled.
+**${nls.localize('bundledExtensionNoticeTitle', "Notice")}** ${nls.localize('bundledExtensionNotice', "This extension ships with {0}. You can disable it from the Extensions view.", this.productService.nameLong)}
 ## Features
 ${this.description}
 `);
@@ -596,7 +596,7 @@ ${this.description}
 		}
 
 		if (this.type === ExtensionType.System) {
-			return Promise.resolve(`Please check the [VS Code Release Notes](command:${ShowCurrentReleaseNotesActionId}) for changes to the built-in extensions.`);
+			return Promise.resolve(nls.localize('bundledExtensionReleaseNotes', "Check the [{0} Release Notes]({1}) for changes to built-in extensions.", this.productService.nameLong, `command:${ShowCurrentReleaseNotesActionId}`));
 		}
 
 		return Promise.reject(new Error('not available'));

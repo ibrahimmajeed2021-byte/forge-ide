@@ -13,6 +13,7 @@ import { forgeAccent, generateForgePalette } from './forgePalette.js';
 import { generateForgeSyntaxPalette } from './forgeSyntaxPalette.js';
 import { ForgeSyntaxConfig, ForgeSyntaxRole, forgeSyntaxRoles, parseForgeInterfaceStyle, parseForgeSyntax, parseForgeTheme } from './forgeThemeConfig.js';
 import { ForgeSettings } from './forgeThemeConfiguration.js';
+import { parseForgePhoto } from './forgePhotoConfig.js';
 
 const tokenSelectors: Readonly<Record<ForgeSyntaxRole, { scopes: string[]; semantic: string[] }>> = {
 	comment: { scopes: ['comment'], semantic: ['comment'] },
@@ -24,6 +25,8 @@ const tokenSelectors: Readonly<Record<ForgeSyntaxRole, { scopes: string[]; seman
 	variable: { scopes: ['variable', 'entity.name.variable'], semantic: ['variable', 'parameter', 'property'] },
 	operator: { scopes: ['keyword.operator'], semantic: ['operator'] },
 	constant: { scopes: ['constant.language', 'constant.other'], semantic: ['enumMember', 'variable.readonly', 'property.readonly'] },
+	tag: { scopes: ['entity.name.tag', 'punctuation.definition.tag'], semantic: [] },
+	attribute: { scopes: ['entity.other.attribute-name'], semantic: [] },
 };
 
 function createTokenRules(config: ForgeSyntaxConfig, accent: Color, background: Color): ITransientTokenRules | undefined {
@@ -59,9 +62,14 @@ const reduceTransparencySetting = 'workbench.reduceTransparency';
 function readSettings(configurationService: IConfigurationService) {
 	const interfaceStyle = parseForgeInterfaceStyle(configurationService.getValue(ForgeSettings.InterfaceStyle));
 	const syntax = configurationService.inspect(ForgeSettings.Syntax);
+	const localPhoto = parseForgePhoto(configurationService.getValue(ForgeSettings.LocalPhoto));
+	const photo = localPhoto?.enabled ? localPhoto : undefined;
+	const theme = parseForgeTheme(configurationService.getValue(ForgeSettings.Theme));
+	const photoSeed = photo && Color.fromHex(photo.sample).mix(Color.fromHex(photo.tint), photo.tintStrength / 100).toString();
 	return {
 		interfaceStyle,
-		theme: parseForgeTheme(configurationService.getValue(ForgeSettings.Theme)),
+		theme: photoSeed && interfaceStyle !== 'off' ? { ...theme, background: { kind: 'solid' as const, color: photoSeed } } : theme,
+		photo: interfaceStyle !== 'off' ? photo : undefined,
 		syntax: parseForgeSyntax(interfaceStyle === 'off' && !isConfigured(syntax) && syntax.policyValue === undefined && syntax.memoryValue === undefined ? undefined : syntax.value),
 		reduceTransparency: configurationService.getValue(reduceTransparencySetting) === 'on',
 	};
@@ -80,7 +88,7 @@ export class ForgeThemeState {
 	}
 
 	updateConfiguration(event: Pick<IConfigurationChangeEvent, 'affectsConfiguration'>): boolean {
-		if (![ForgeSettings.InterfaceStyle, ForgeSettings.Theme, ForgeSettings.Syntax, reduceTransparencySetting].some(key => event.affectsConfiguration(key))) {
+		if (![ForgeSettings.InterfaceStyle, ForgeSettings.Theme, ForgeSettings.Syntax, ForgeSettings.LocalPhoto, reduceTransparencySetting].some(key => event.affectsConfiguration(key))) {
 			return false;
 		}
 
@@ -96,8 +104,8 @@ export class ForgeThemeState {
 		const paletteChanged = next.interfaceStyle !== this.settings.interfaceStyle || !equals(palette, previousPalette);
 		const accent = paletteChanged ? forgeAccent(next.theme, next.interfaceStyle === 'off' ? 'glass' : next.interfaceStyle) : this.accent;
 		const syntaxChanged = !equals(next.syntax, this.settings.syntax) || (next.syntax.mode === 'automatic' && !accent.equals(this.accent));
-		const paintChanged = density !== previousDensity
-			|| (next.interfaceStyle === 'glass' && next.reduceTransparency !== this.settings.reduceTransparency);
+		const paintChanged = density !== previousDensity || !equals(next.photo, this.settings.photo)
+			|| ((next.interfaceStyle === 'glass' || next.photo) && next.reduceTransparency !== this.settings.reduceTransparency);
 		if (paletteChanged) {
 			this.chrome = undefined;
 		}
@@ -123,7 +131,7 @@ export class ForgeThemeState {
 		if (this.chrome?.light !== light) {
 			this.chrome = { light, palette: generateForgePalette(theme, light, interfaceStyle, this.accent) };
 		}
-		return { style: interfaceStyle, density: theme.density, reduceTransparency, palette: this.chrome.palette };
+		return { style: interfaceStyle, density: theme.density, reduceTransparency, palette: this.chrome.palette, photo: this.settings.photo };
 	}
 
 	getSyntax(type: ColorScheme, highContrast: boolean, editorBackground: Color): ITransientTokenRules | undefined {

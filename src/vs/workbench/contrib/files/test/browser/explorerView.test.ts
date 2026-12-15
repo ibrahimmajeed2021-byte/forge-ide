@@ -39,6 +39,7 @@ import { IAgentsModeService } from '../../../../services/agentsMode/common/agent
 import { LabelService } from '../../../../services/label/common/labelService.js';
 import { AgentsWorkspaceContextService } from '../../../../services/configuration/browser/agents/agentsWorkspaceContextService.js';
 import { IUriIdentityService } from '../../../../../platform/uriIdentity/common/uriIdentity.js';
+import { ForgeProjectBrowser } from '../../browser/views/forgeProjectBrowser.js';
 
 class TestExplorerView extends ExplorerView {
 	lastTreeInput: Promise<void> | undefined;
@@ -109,6 +110,29 @@ suite('Files - ExplorerView', () => {
 
 	const fileService = new TestFileService();
 	const configService = new TestConfigurationService();
+
+	test('shows the selected document folder in the project path and delegates folder navigation', () => {
+		const host = $('div');
+		const root = new ExplorerItem(URI.file('/work/sample'), fileService, configService, NullFilesConfigurationService, undefined, true, false, false, false, 'sample', 0, false);
+		const folder = new ExplorerItem(joinPath(root.resource, 'source'), fileService, configService, NullFilesConfigurationService, root, true, false, false, false, 'source', 0, false);
+		const file = new ExplorerItem(joinPath(folder.resource, 'main.ts'), fileService, configService, NullFilesConfigurationService, folder, false, false, false, false, 'main.ts', 0, false);
+		const instantiation = workbenchInstantiationService(undefined, ds);
+		let revealed: ExplorerItem | undefined;
+		const browser = ds.add(instantiation.createInstance(ForgeProjectBrowser, host, () => { }, (item: ExplorerItem) => { revealed = item; }));
+		browser.appendPath(host);
+		browser.setLocation(file, [root]);
+		const path = host.querySelector('nav')!;
+		const folders = Array.from(path.querySelectorAll('button'));
+		assert.deepStrictEqual(folders.map(button => button.textContent), ['sample', 'source']);
+		assert.strictEqual(folders[1].getAttribute('aria-current'), 'location');
+		folders[0].click();
+		assert.strictEqual(revealed, root);
+		assert.deepStrictEqual([browser.layout(true, 150), browser.layout(true, 80), browser.layout(false, 150)], [64, 36, 0]);
+		const filter = host.querySelector<HTMLButtonElement>('.forge-studio-project-button[aria-label="Find or Filter Project Files"]')!;
+		assert.ok(filter);
+		assert.ok(filter.querySelector('svg'));
+		assert.ok(host.querySelector('.forge-studio-project-heading'));
+	});
 
 
 	function createStat(this: any, path: string, name: string, isFolder: boolean, hasChildren: boolean, size: number, mtime: number, isSymLink = false, isUnknown = false): ExplorerItem {

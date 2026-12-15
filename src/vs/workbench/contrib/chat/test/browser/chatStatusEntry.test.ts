@@ -10,6 +10,8 @@ import { isWeb } from '../../../../../base/common/platform.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
 import { IInlineCompletionsService } from '../../../../../editor/browser/services/inlineCompletionsService.js';
 import { ContextKeyExpression, IContextKeyService } from '../../../../../platform/contextkey/common/contextkey.js';
+import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
+import { TestConfigurationService } from '../../../../../platform/configuration/test/common/testConfigurationService.js';
 import { MockContextKeyService } from '../../../../../platform/keybinding/test/common/mockKeybindingService.js';
 import { IMarkdownRendererService } from '../../../../../platform/markdown/browser/markdownRenderer.js';
 import { IStorageService, StorageScope, StorageTarget } from '../../../../../platform/storage/common/storage.js';
@@ -24,6 +26,7 @@ import { IChatStatusItemService } from '../../browser/chatStatus/chatStatusItemS
 import { ChatStatusPromo } from '../../browser/chatStatus/chatStatusPromo.js';
 import { UpdateTitleBarChatInProgressContext, UpdateTitleBarContext, UpdateTitleBarEditorVisibleContext } from '../../../update/common/update.js';
 import { CHAT_SETUP_ACTION_ID } from '../../browser/actions/chatActions.js';
+import { ChatConfiguration } from '../../common/constants.js';
 
 type Quotas = IChatEntitlementService['quotas'];
 
@@ -125,7 +128,7 @@ suite('ChatStatusBarEntry', () => {
 		};
 	}
 
-	function createEntry(opts: { quotas?: Quotas; entitlement?: ChatEntitlement; persisted?: ChatQuotaResumeState; updateTitleBar?: boolean; updateTitleBarChatInProgress?: boolean; inDebugMode?: boolean; inZenMode?: boolean; sentiment?: IChatSentiment; snoozed?: boolean; promo?: boolean }) {
+	function createEntry(opts: { quotas?: Quotas; entitlement?: ChatEntitlement; persisted?: ChatQuotaResumeState; updateTitleBar?: boolean; updateTitleBarChatInProgress?: boolean; inDebugMode?: boolean; inZenMode?: boolean; sentiment?: IChatSentiment; snoozed?: boolean; promo?: boolean; showSignIn?: boolean }) {
 		const instantiationService = workbenchInstantiationService({
 			contextKeyService: () => new TestContextKeyService(),
 		}, store);
@@ -158,6 +161,10 @@ suite('ChatStatusBarEntry', () => {
 		};
 
 		instantiationService.stub(IChatEntitlementService, svc);
+		instantiationService.stub(IConfigurationService, new TestConfigurationService({
+			[ChatConfiguration.StatusBarSignInEnabled]: opts.showSignIn ?? false,
+			[ChatConfiguration.TitleBarSignInEnabled]: opts.showSignIn ?? false,
+		}));
 		instantiationService.stub(IStatusbarService, statusbar);
 		instantiationService.stub(IInlineCompletionsService, {
 			_serviceBrand: undefined,
@@ -268,16 +275,19 @@ suite('ChatStatusBarEntry', () => {
 		assert.deepStrictEqual(fixture.promoQueries, [false, true]);
 	});
 
-	test('toggles the dashboard while preserving the sign-in command', () => {
+	test('keeps the signed-in dashboard and shows the sign-in shortcut only when enabled', () => {
 		const signedIn = createEntry({ entitlement: ChatEntitlement.Free, quotas: { premiumChat: available } });
 		const signedOut = createEntry({ entitlement: ChatEntitlement.Unknown });
+		const optedIn = createEntry({ entitlement: ChatEntitlement.Unknown, showSignIn: true });
 
 		assert.deepStrictEqual({
 			signedIn: signedIn.statusbar.current?.command,
 			signedOut: signedOut.statusbar.current?.command,
+			optedIn: optedIn.statusbar.current?.command,
 		}, {
 			signedIn: ToggleTooltipCommand,
-			signedOut: CHAT_SETUP_ACTION_ID,
+			signedOut: undefined,
+			optedIn: CHAT_SETUP_ACTION_ID,
 		});
 	});
 
@@ -289,11 +299,12 @@ suite('ChatStatusBarEntry', () => {
 	});
 
 	test('keeps Sign In visible in the status bar only while Update owns the title bar', () => {
-		const withoutUpdate = createEntry({ entitlement: ChatEntitlement.Unknown });
-		const withUpdate = createEntry({ entitlement: ChatEntitlement.Unknown, updateTitleBar: true });
-		const whileDebugging = createEntry({ entitlement: ChatEntitlement.Unknown, updateTitleBar: true, inDebugMode: true });
-		const whileChatInProgress = createEntry({ entitlement: ChatEntitlement.Unknown, updateTitleBar: true, updateTitleBarChatInProgress: true });
-		const inZenMode = createEntry({ entitlement: ChatEntitlement.Unknown, updateTitleBar: true, inZenMode: true });
+		const signIn = { entitlement: ChatEntitlement.Unknown, showSignIn: true };
+		const withoutUpdate = createEntry(signIn);
+		const withUpdate = createEntry({ ...signIn, updateTitleBar: true });
+		const whileDebugging = createEntry({ ...signIn, updateTitleBar: true, inDebugMode: true });
+		const whileChatInProgress = createEntry({ ...signIn, updateTitleBar: true, updateTitleBarChatInProgress: true });
+		const inZenMode = createEntry({ ...signIn, updateTitleBar: true, inZenMode: true });
 		const defaultStatusText = isWeb ? '$(copilot) Sign In' : '$(copilot)';
 
 		assert.deepStrictEqual({
