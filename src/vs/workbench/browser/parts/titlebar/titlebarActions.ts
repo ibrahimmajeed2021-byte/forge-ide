@@ -16,7 +16,7 @@ import { IsMainWindowFullscreenContext, IsCompactTitleBarContext, IsSessionsWind
 import { CustomTitleBarVisibility, TitleBarSetting, TitlebarStyle } from '../../../../platform/window/common/window.js';
 import { NotificationsPosition, NotificationsSettings } from '../../../common/notifications.js';
 import { Codicon } from '../../../../base/common/codicons.js';
-import { IPreferencesService } from '../../../services/preferences/common/preferences.js';
+import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { ForgeSettings } from '../../../services/themes/common/forge/forgeThemeConfiguration.js';
 import { forgeInterfaceStyles } from '../../../services/themes/common/forge/forgeThemeConfig.js';
 
@@ -50,8 +50,7 @@ registerAction2(class OpenForgeAppearance extends Action2 {
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
-		const query = [ForgeSettings.InterfaceStyle, ForgeSettings.Theme, ForgeSettings.Syntax].map(setting => `@id:${setting}`).join(' ');
-		await accessor.get(IPreferencesService).openApplicationSettings({ query, jsonEditor: false });
+		await accessor.get(ICommandService).executeCommand('forge.action.openSettings');
 	}
 });
 

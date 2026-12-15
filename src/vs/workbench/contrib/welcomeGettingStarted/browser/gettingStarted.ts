@@ -73,6 +73,7 @@ import { IExtensionService } from '../../../services/extensions/common/extension
 import { IHostService } from '../../../services/host/browser/host.js';
 import { IWorkbenchThemeService } from '../../../services/themes/common/workbenchThemeService.js';
 import { GettingStartedIndexList } from './gettingStartedList.js';
+import './media/forgeWelcome.css';
 import { createAgentsBanner } from '../../chat/browser/agentSessions/agentSessionsBanner.js';
 import { AgentsWindowGraphic, AgentsWindowGraphicDesign } from '../../chat/browser/agentSessions/agentsWindowGraphic.js';
 import { WelcomeSignInCard } from '../../chat/browser/agentSessions/welcomeSignInCard.js';
@@ -949,6 +950,12 @@ export class GettingStartedPage extends EditorPane {
 			onShowOnStartupChanged();
 		}));
 
+		// Forge dashboard replaces the general welcome index, not explicit walkthroughs.
+		if (this.productService.forgeVersion && !this.editorInput?.selectedCategory) {
+			this.buildForgeDashboard(showOnStartupCheckbox.domNode, showOnStartupLabel);
+			return;
+		}
+
 		const subtitle = this.productService.forgeVersion
 			? $('p.subtitle.description.forge-tagline', {}, getForgeTagline())
 			: $('p.subtitle.description', {}, localize({ key: 'gettingStarted.editingEvolved', comment: ['Shown as subtitle on the Welcome page.'] }, "Editing evolved"));
@@ -1115,6 +1122,71 @@ export class GettingStartedPage extends EditorPane {
 		}
 
 		this.setSlide('categories');
+	}
+
+	private buildForgeDashboard(startupToggle: HTMLElement, startupLabel: HTMLElement): void {
+		this.startList.clear();
+		this.gettingStartedList.clear();
+		this.container.classList.remove('noWalkthroughs');
+
+		const action = (name: string, description: string, icon: string, command: string, run?: () => Promise<void>) => {
+			const shortcut = this.getKeybindingLabel(command);
+			const button = $('button.forge-welcome-action', { type: 'button', title: shortcut ? `${name} ${shortcut}` : name },
+				$('span.forge-welcome-icon.codicon.codicon-' + icon, { 'aria-hidden': 'true' }),
+				$('span.forge-welcome-action-copy', {},
+					$('span.forge-welcome-action-name', {}, name),
+					$('span.forge-welcome-action-description', {}, description),
+					...(shortcut ? [$('span.forge-welcome-key', {}, shortcut)] : []),
+				),
+			);
+			this.categoriesSlideDisposables.add(addDisposableListener(button, 'click', () => {
+				const result = run ? run() : this.commandService.executeCommand(command);
+				result.catch(error => this.notificationService.error(error));
+			}));
+			return button;
+		};
+
+		const hero = $('.forge-welcome-hero', {},
+			$('.forge-welcome-brand', {},
+				$('span.forge-welcome-mark', { 'aria-hidden': 'true' }, 'F'),
+				$('span.forge-welcome-wordmark', {}, 'Forge'),
+			),
+			$('h1', {}, localize('forge.welcome.heading', "Your next project starts here.")),
+			$('p', {}, getForgeTagline()),
+			$('span.forge-welcome-version', {}, `v${this.productService.forgeVersion}`),
+		);
+		const actions = $('.forge-welcome-section', {},
+			$('h2', {}, localize('forge.welcome.start', "Get started")),
+			$('.forge-welcome-grid', {},
+				action(localize('forge.welcome.folder', "Open or create folder"), localize('forge.welcome.folder.description', "Choose a project folder, or create one in the file picker."), 'folder-opened', 'workbench.action.files.openFolder', () => this.runDispatchCommand('openFolder', '')),
+				action(localize('forge.welcome.newFile', "New file"), localize('forge.welcome.newFile.description', "Start writing in an empty editor."), 'new-file', 'workbench.action.files.newUntitledFile'),
+				action(localize('forge.welcome.clone', "Clone repository"), localize('forge.welcome.clone.description', "Bring a Git repository to this device."), 'repo-clone', 'git.clone'),
+				action(localize('forge.welcome.recent', "Open recent"), localize('forge.welcome.recent.description', "Return to a previous workspace or file."), 'history', OpenRecentAction.ID),
+			),
+		);
+		const recentList = this.buildRecentlyOpenedList();
+		recentList.setLimit(6);
+		recentList.onDidChange(() => this.categoriesPageScrollbar?.scanDomNode());
+		const recent = $('.forge-welcome-section.forge-welcome-recent', {}, recentList.getDomElement());
+		const tools = $('.forge-welcome-section', {},
+			$('h2', {}, localize('forge.welcome.personalise', "Make it yours")),
+			$('.forge-welcome-grid', {},
+				action(localize('forge.welcome.settings', "Settings"), localize('forge.welcome.settings.description', "Personalise your editor and workspace."), 'settings-gear', 'forge.action.openSettings'),
+				action(localize('forge.welcome.extensions', "Extensions"), localize('forge.welcome.extensions.description', "Discover tools for your projects."), 'extensions', 'workbench.view.extensions'),
+				action(localize('forge.welcome.commands', "Command palette"), localize('forge.welcome.commands.description', "Find an editor command or action."), 'terminal', 'workbench.action.showCommands'),
+				action(localize('forge.welcome.learn', "Learn Forge"), localize('forge.welcome.learn.description', "Explore the available walkthroughs."), 'book', 'workbench.action.openWalkthrough', () => this.openWalkthroughSelector()),
+			),
+		);
+		const footer = $('.forge-welcome-footer', {}, $('p.showOnStartup', {}, startupToggle, startupLabel));
+		if (this.editorInput?.showTelemetryNotice && this.productService.openToWelcomeMainPage) {
+			const notice = $('p.telemetry-notice');
+			this.buildTelemetryFooter(notice);
+			footer.appendChild(notice);
+		}
+		reset(this.categoriesSlide, $('.forge-welcome-dashboard', {}, hero, actions, recent, tools, footer));
+		this.registerDispatchListeners();
+		this.setSlide('categories');
+		this.categoriesPageScrollbar?.scanDomNode();
 	}
 
 	private buildRecentlyOpenedList(): GettingStartedIndexList<RecentEntry> {
@@ -1807,7 +1879,7 @@ export class GettingStartedPage extends EditorPane {
 					this.editorInput.walkthroughPageTitle = undefined;
 				}
 
-				if (this.gettingStartedCategories.length !== this.gettingStartedList.value?.itemCount) {
+				if (this.productService.forgeVersion || this.gettingStartedCategories.length !== this.gettingStartedList.value?.itemCount) {
 					// extensions may have changed in the time since we last displayed the walkthrough list
 					// rebuild the list
 					this.buildCategoriesSlide();

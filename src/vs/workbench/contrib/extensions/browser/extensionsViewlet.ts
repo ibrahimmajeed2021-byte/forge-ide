@@ -553,6 +553,7 @@ export class ExtensionsViewPaneContainer extends ViewPaneContainer<IExtensionsVi
 	private searchDelayer: Delayer<void>;
 	private root: HTMLElement | undefined;
 	private header: HTMLElement | undefined;
+	private forgeMarketplaceNavigation: HTMLElement | undefined;
 	private searchBox: SuggestEnabledInput | undefined;
 	private notificationContainer: HTMLElement | undefined;
 	private readonly searchViewletState: IExtensionsViewletState;
@@ -643,7 +644,7 @@ export class ExtensionsViewPaneContainer extends ViewPaneContainer<IExtensionsVi
 		hide(overlay);
 
 		this.header = append(this.root, $('.header'));
-		const placeholder = localize('searchExtensions', "Search Extensions in Marketplace");
+		const placeholder = localize('searchExtensions', "Search extensions");
 
 		const searchValue = this.searchViewletState['query.value'] ? this.searchViewletState['query.value'] : '';
 
@@ -659,6 +660,35 @@ export class ExtensionsViewPaneContainer extends ViewPaneContainer<IExtensionsVi
 			},
 			provideResults: (query: string) => Query.suggestions(query, this.extensionGalleryManifest)
 		}, placeholder, 'extensions:searchinput', { placeholderText: placeholder, value: searchValue }));
+
+		// Forge marketplace preview v0.4.5: use the existing search and gallery pipeline.
+		const navigation = this.forgeMarketplaceNavigation = append(this.header, $('.forge-marketplace-nav', {
+			role: 'group',
+			'aria-label': localize('forgeMarketplaceNavigation', "Extension discovery filters")
+		}));
+		const filters = [
+			{ label: localize('forgeMarketplaceDiscover', "Discover"), query: '@popular' },
+			{ label: localize('forgeMarketplaceInstalled', "Installed"), query: '@installed' },
+			{ label: localize('forgeMarketplaceUpdates', "Updates"), query: '@outdated' },
+			{ label: localize('forgeMarketplaceRecommended', "Recommended"), query: '@recommended' },
+		];
+		const filterButtons = filters.map(filter => {
+			const button = append(navigation, $('button.forge-marketplace-filter', {
+				type: 'button',
+				'aria-pressed': 'false',
+				title: filter.label
+			}, filter.label));
+			this._register(addDisposableListener(button, EventType.CLICK, () => this.search(filter.query)));
+			return { button, query: filter.query };
+		});
+		const updateForgeFilters = () => {
+			const value = this.searchBox?.getValue().trim().toLowerCase() ?? '';
+			for (const { button, query } of filterButtons) {
+				button.setAttribute('aria-pressed', String(value === query || (value === '' && query === '@popular'))); // Forge visual consistency v0.4.7
+			}
+		};
+		this._register(this.searchBox.onInputDidChange(updateForgeFilters));
+		updateForgeFilters();
 
 		this.notificationContainer = append(this.header, $('.notification-container.hidden', { 'tabindex': '0' }));
 		this.renderNotificaiton();
@@ -754,10 +784,10 @@ export class ExtensionsViewPaneContainer extends ViewPaneContainer<IExtensionsVi
 			this.root.classList.toggle('mini', dimension.width <= 200);
 		}
 		this.searchBox?.layout(new Dimension(dimension.width - 34 - /*padding*/8 - (24 * 2), 20));
-		const searchBoxHeight = 20 + 21 /*margin*/;
+		const searchBoxHeight = 20 + 21 /*margin*/ + (this.forgeMarketplaceNavigation?.offsetHeight ?? 0);
 		const headerHeight = this.header && !!this.notificationContainer?.childNodes.length ? this.notificationContainer.clientHeight + searchBoxHeight + 10 /*margin*/ : searchBoxHeight;
 		this.header!.style.height = `${headerHeight}px`;
-		super.layout(new Dimension(dimension.width, dimension.height - headerHeight));
+		super.layout(new Dimension(dimension.width, Math.max(0, dimension.height - headerHeight)));
 	}
 
 	override getOptimalWidth(): number {

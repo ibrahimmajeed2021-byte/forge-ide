@@ -1,0 +1,120 @@
+/* Forge welcome dashboard. Uses workbench theme tokens; no new assets or services. */
+.monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories > .forge-welcome-dashboard {
+	box-sizing: border-box;
+	max-width: 1080px;
+	margin: 0 auto;
+	padding: 16px 8px 24px;
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	color: var(--vscode-foreground);
+}
+.forge-welcome-dashboard .forge-welcome-hero {
+	box-sizing: border-box;
+	position: relative;
+	padding: 24px;
+	border-radius: var(--forge-control-radius, 12px);
+	border: 1px solid var(--vscode-sideBar-border, var(--vscode-widget-border, transparent));
+	background-color: var(--vscode-titleBar-activeBackground, var(--vscode-sideBar-background));
+	color: var(--vscode-titleBar-activeForeground, var(--vscode-foreground));
+}
+.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .forge-welcome-dashboard .forge-welcome-hero {
+	background-image: var(--forge-title-image, none);
+}
+.forge-welcome-dashboard .forge-welcome-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.forge-welcome-dashboard .forge-welcome-mark {
+	display: inline-flex; align-items: center; justify-content: center;
+	width: 38px; height: 38px; border-radius: 10px;
+	font-size: 28px; font-weight: 700; font-style: italic;
+	background-color: var(--forge-control-selected, var(--vscode-button-background));
+	color: var(--forge-control-selected-ink, var(--vscode-button-foreground));
+}
+.forge-welcome-dashboard .forge-welcome-wordmark { font-size: 23px; font-weight: 650; }
+.forge-welcome-dashboard .forge-welcome-hero h1 { margin: 0 0 8px; font-size: 27px; line-height: 1.25; font-weight: 650; }
+.forge-welcome-dashboard .forge-welcome-hero p { margin: 0; font-size: 14px; line-height: 1.5; }
+.forge-welcome-dashboard .forge-welcome-version { display: inline-block; margin-top: 12px; font-size: 12px; }
+.forge-welcome-dashboard .forge-welcome-section { min-width: 0; }
+.forge-welcome-dashboard .forge-welcome-section h2 { margin: 0 0 12px; font-size: 17px; font-weight: 600; }
+.forge-welcome-dashboard .forge-welcome-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.forge-welcome-dashboard button.forge-welcome-action {
+	box-sizing: border-box; display: flex; align-items: flex-start; gap: 12px;
+	min-width: 0; min-height: 88px; padding: 12px; text-align: left;
+	font: inherit; color: var(--vscode-sideBar-foreground, var(--vscode-foreground));
+	background-color: var(--vscode-sideBar-background, var(--vscode-editor-background));
+	border: 1px solid var(--vscode-sideBar-border, var(--vscode-widget-border, transparent));
+	border-radius: var(--forge-control-radius, 10px); cursor: pointer;
+}
+.forge-welcome-dashboard button.forge-welcome-action:hover { border-color: var(--vscode-focusBorder); }
+.forge-welcome-dashboard button.forge-welcome-action:focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: -2px; }
+.forge-welcome-dashboard .forge-welcome-icon {
+	box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+	width: 30px; height: 30px; flex: 0 0 30px;
+	border-radius: var(--forge-control-radius, 8px); font-size: 17px;
+	background-color: var(--forge-control-selected, var(--vscode-button-background));
+	color: var(--forge-control-selected-ink, var(--vscode-button-foreground));
+}
+.forge-welcome-dashboard .forge-welcome-action-copy { display: flex; flex-direction: column; min-width: 0; gap: 5px; }
+.forge-welcome-dashboard .forge-welcome-action-name { font-size: 14px; font-weight: 600; }
+.forge-welcome-dashboard .forge-welcome-action-description { font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.forge-welcome-dashboard .forge-welcome-key { font-size: 11px; line-height: 1.4; }
+.monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories .forge-welcome-dashboard .recently-opened ul {
+	display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 8px;
+}
+.monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories .forge-welcome-dashboard .recently-opened li {
+	box-sizing: border-box; min-width: 0; min-height: 64px; padding: 10px 30px 10px 12px;
+	align-items: stretch; flex-direction: column; justify-content: center; gap: 3px;
+	border: 1px solid var(--vscode-sideBar-border, var(--vscode-widget-border, transparent));
+	border-radius: var(--forge-control-radius, 10px);
+	background-color: var(--vscode-sideBar-background, var(--vscode-editor-background));
+	color: var(--vscode-sideBar-foreground, var(--vscode-foreground));
+	white-space: normal;
+}
+.monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories .forge-welcome-dashboard .recently-opened li > .button-link {
+	min-width: 0; max-width: 100%; width: 100%; text-align: left; overflow: hidden; text-overflow: ellipsis;
+	color: inherit; font-weight: 600;
+}
+.monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories .forge-welcome-dashboard .recently-opened li > .path {
+	padding-left: 0; font-size: 12px; line-height: 1.4; color: inherit;
+}
+.monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories .forge-welcome-dashboard .recently-opened-delete-button { right: 6px; }
+.forge-welcome-dashboard .forge-welcome-footer { padding-top: 8px; border-top: 1px solid var(--vscode-widget-border, transparent); }
+.forge-welcome-dashboard .forge-welcome-footer .showOnStartup { display: flex; align-items: center; gap: 8px; }
+.monaco-workbench:is(.hc-black, .hc-light) .forge-welcome-dashboard :is(.forge-welcome-hero, button.forge-welcome-action) { border-color: var(--vscode-contrastBorder, var(--vscode-focusBorder)); }
+
+/* Forge visual consistency v0.4.7 */
+.forge-welcome-dashboard .forge-welcome-section {
+	container-type: inline-size;
+}
+@container (min-width: 1000px) {
+	.forge-welcome-dashboard .forge-welcome-grid {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+@container (max-width: 460px) {
+	.forge-welcome-dashboard .forge-welcome-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+.forge-welcome-dashboard button.forge-welcome-action {
+	min-height: 94px;
+}
+.forge-welcome-dashboard .forge-welcome-action-description {
+	font-size: 13px;
+	line-height: 1.5;
+}
+.forge-welcome-dashboard .forge-welcome-key {
+	font-size: 12px;
+}
+@media (forced-colors: none) {
+	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .forge-welcome-dashboard button.forge-welcome-action {
+		background-color: var(--vscode-editorGroupHeader-tabsBackground, var(--vscode-sideBar-background));
+		color: var(--vscode-sideBar-foreground, var(--vscode-foreground));
+		border-color: var(--vscode-sideBar-border, transparent);
+	}
+	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .forge-welcome-dashboard button.forge-welcome-action:hover {
+		border-color: var(--forge-control-focus);
+	}
+	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .forge-welcome-dashboard button.forge-welcome-action:focus-visible {
+		outline-color: var(--forge-control-focus);
+	}
+}

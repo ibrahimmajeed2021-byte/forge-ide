@@ -3,7 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { editorBackground, editorForeground } from '../../../../platform/theme/common/colorRegistry.js';
+import { editorBackground, editorForeground, buttonBackground, buttonForeground, buttonHoverBackground } from '../../../../platform/theme/common/colorRegistry.js';
 import { ColorThemeData } from '../common/colorThemeData.js';
 import { readableColor, textContrast } from '../common/forge/forgePalette.js';
 import { ForgeThemeState } from '../common/forge/forgeThemeState.js';
@@ -51,7 +51,15 @@ export function getForgeWorkbenchColors({ palette }: ForgeChrome): IColorMap {
 /** Preserve explicit workbench colour customizations on the newly styled surfaces. */
 export function getForgeWorkspaceColors({ palette }: ForgeChrome, theme: ColorThemeData): IColorMap {
 	const { background, header, foreground, border, blackContent } = palette.workspace;
+	// Forge visual consistency v0.4.7: coordinated primary actions.
+	const actionBackground = palette.commandSelected.background;
+	const preferredActionForeground = palette.commandSelected.foreground;
+	const actionHover = actionBackground.mix(preferredActionForeground, 0.08);
+	const actionForeground = readableColor(preferredActionForeground, [actionBackground, actionHover]);
 	const colors: IColorMap = {
+		[buttonBackground]: actionBackground,
+		[buttonForeground]: actionForeground,
+		[buttonHoverBackground]: actionHover,
         [workbenchColors.MODERN_TAB_ACTIVE_BACKGROUND]: palette.commandSelected.background,
         [workbenchColors.MODERN_TAB_ACTIVE_FOREGROUND]: palette.commandSelected.foreground,
 
@@ -82,6 +90,11 @@ export function getForgeWorkspaceColors({ palette }: ForgeChrome, theme: ColorTh
 		if (terminalInk && terminalInk.getContrastRatio(background) >= textContrast) {
 			colors[terminalBackground] = background;
 		}
+	}
+	if ([buttonBackground, buttonForeground, buttonHoverBackground].some(id => theme.hasColorCustomization(id))) {
+		delete colors[buttonBackground];
+		delete colors[buttonForeground];
+		delete colors[buttonHoverBackground];
 	}
 	for (const id of Object.keys(colors)) {
 		if (theme.hasColorCustomization(id)) {

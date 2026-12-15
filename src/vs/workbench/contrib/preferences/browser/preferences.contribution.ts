@@ -251,6 +251,9 @@ class PreferencesActionsContribution extends Disposable implements IWorkbenchCon
 			run(accessor: ServicesAccessor, args: string | IOpenSettingsActionOptions) {
 				// args takes a string for backcompat
 				const opts = typeof args === 'string' ? { query: args } : sanitizeOpenSettingsArgs(args);
+				if (!opts.query && !opts.revealSetting && !opts.openToSide && !opts.focusSearch) {
+					return accessor.get(ICommandService).executeCommand('forge.action.openSettings');
+				}
 				return accessor.get(IPreferencesService).openSettings({ ...opts });
 			}
 		}));
@@ -265,6 +268,9 @@ class PreferencesActionsContribution extends Disposable implements IWorkbenchCon
 			}
 			run(accessor: ServicesAccessor, args: IOpenSettingsActionOptions) {
 				args = sanitizeOpenSettingsArgs(args);
+				if (!args.query && !args.revealSetting && !args.openToSide && !args.focusSearch) {
+					return accessor.get(ICommandService).executeCommand('forge.action.openSettings');
+				}
 				return accessor.get(IPreferencesService).openSettings({ jsonEditor: false, ...args });
 			}
 		}));
@@ -318,6 +324,9 @@ class PreferencesActionsContribution extends Disposable implements IWorkbenchCon
 			}
 			run(accessor: ServicesAccessor, args: IOpenSettingsActionOptions) {
 				args = sanitizeOpenSettingsArgs(args);
+				if (!args.query && !args.revealSetting && !args.openToSide && !args.focusSearch) {
+					return accessor.get(ICommandService).executeCommand('forge.action.openSettings');
+				}
 				return accessor.get(IPreferencesService).openUserSettings(args);
 			}
 		}));

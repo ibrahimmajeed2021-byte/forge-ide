@@ -22,9 +22,8 @@ import { ForgeSettings } from '../../common/forge/forgeThemeConfiguration.js';
 import { ForgeThemeState } from '../../common/forge/forgeThemeState.js';
 import { forgeToolbarOverflow } from '../../../../browser/parts/titlebar/forgeToolbar.js';
 import { openForgeAppearanceActionId } from '../../../../browser/parts/titlebar/titlebarActions.js';
-import { CommandsRegistry } from '../../../../../platform/commands/common/commands.js';
+import { CommandsRegistry, ICommandService } from '../../../../../platform/commands/common/commands.js';
 import { TestInstantiationService } from '../../../../../platform/instantiation/test/common/instantiationServiceMock.js';
-import { IPreferencesService } from '../../../preferences/common/preferences.js';
 import '../../../../browser/parts/titlebar/media/titlebarpart.css';
 import '../../../../browser/parts/titlebar/media/forgeTitlebar.css';
 import '../../../../contrib/modernUI/browser/media/frostedGlass.css';
@@ -222,19 +221,16 @@ suite('Forge workbench appearance', () => {
 		assert.deepStrictEqual([toolbar.getItemsLength(), toolbar.hasOverflow()], [4, false]);
 	});
 
-	test('opens the three Forge settings in the application Settings editor', async () => {
+	test('opens the Forge Settings Centre from the appearance action', async () => {
 		const instantiation = disposables.add(new TestInstantiationService());
-		let opened: Parameters<IPreferencesService['openApplicationSettings']>[0];
-		instantiation.stub(IPreferencesService, {
-			async openApplicationSettings(options) {
-				opened = options;
-				return undefined;
+		const commands: string[] = [];
+		instantiation.stub(ICommandService, {
+			async executeCommand<T>(id: string): Promise<T> {
+				commands.push(id);
+				return undefined as T;
 			},
 		});
 		await instantiation.invokeFunction(CommandsRegistry.getCommand(openForgeAppearanceActionId)!.handler);
-		assert.deepStrictEqual(opened, {
-			query: '@id:forge.appearance.interfaceStyle @id:forge.appearance.theme @id:forge.appearance.syntax',
-			jsonEditor: false,
-		});
+		assert.deepStrictEqual(commands, ['forge.action.openSettings']);
 	});
 });

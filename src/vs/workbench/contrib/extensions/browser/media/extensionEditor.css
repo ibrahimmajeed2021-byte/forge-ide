@@ -877,3 +877,31 @@
 	display: inline-block;
 	padding: 20px;
 }
+
+
+/* Forge marketplace preview v0.4.5 */
+@media (forced-colors: none) {
+	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .extension-editor {
+		> .header {
+			background-color: var(--vscode-editorGroupHeader-tabsBackground, var(--vscode-editor-background));
+			box-shadow: inset 0 -1px 0 var(--vscode-editorGroupHeader-tabsBorder, transparent);
+		}
+
+		> .header > .icon-container .extension-icon .icon {
+			border-radius: var(--forge-control-radius);
+		}
+
+		> .header > .details > .title > .name {
+			font-weight: 600;
+		}
+
+		> .header > .details > .actions-status-container .action-item:not(.action-dropdown-item) > .extension-action.label {
+			border-radius: var(--forge-control-radius);
+		}
+
+		> .header > .details > .actions-status-container .extension-action:focus-visible {
+			outline: 1px solid var(--vscode-focusBorder);
+			outline-offset: -1px;
+		}
+	}
+}

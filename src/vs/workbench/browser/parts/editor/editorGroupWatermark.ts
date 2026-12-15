@@ -41,12 +41,9 @@ interface WatermarkEntry {
 	};
 }
 
-const showChatContextKey = ContextKeyExpr.and(ContextKeyExpr.equals('chatSetupHidden', false), ContextKeyExpr.equals('chatSetupDisabledInWorkspace', false));
-
-const openChat: WatermarkEntry = {
-	text: localize('watermark.openChat', "Open Chat"), id: 'workbench.action.chat.open',
-	icon: registerIcon('watermark-chat', Codicon.chatSparkle, localize('watermark.chatIcon', "Icon for opening chat in the editor watermark.")),
-	when: { native: showChatContextKey, web: showChatContextKey }
+const openForgeWelcome: WatermarkEntry = {
+	text: localize('watermark.forgeWelcome', "Forge Dashboard"), id: 'workbench.action.openWalkthrough',
+	icon: registerIcon('watermark-forge-welcome', Codicon.folderOpened, localize('watermark.forgeWelcomeIcon', "Icon for opening the Forge dashboard."))
 };
 const showCommands: WatermarkEntry = {
 	text: localize('watermark.showCommands', "Show All Commands"), id: 'workbench.action.showCommands',
@@ -96,7 +93,7 @@ const openSettings: WatermarkEntry = {
 };
 
 const baseEntries: WatermarkEntry[] = [
-	openChat,
+	openForgeWelcome,
 	showCommands,
 ];
 
@@ -264,10 +261,10 @@ export class EditorGroupWatermark extends Disposable {
 			clearNode(box);
 			this.shortcutDisposables.clear();
 
-			const shortcuts = new Map<string, { entry: WatermarkEntry; keybinding: ResolvedKeybinding }>();
+			const shortcuts = new Map<string, { entry: WatermarkEntry; keybinding: ResolvedKeybinding | undefined }>();
 			for (const entry of entries) {
 				const keybinding = this.keybindingService.lookupKeybinding(entry.id);
-				if (keybinding) {
+				if (keybinding || entry === openForgeWelcome) {
 					shortcuts.set(entry.id, { entry, keybinding });
 				}
 			}
@@ -308,7 +305,7 @@ export class EditorGroupWatermark extends Disposable {
 				return matches;
 			})
 			.filter(entry => !!CommandsRegistry.getCommand(entry.id))
-			.filter(entry => !!this.keybindingService.lookupKeybinding(entry.id));
+			.filter(entry => entry === openForgeWelcome || !!this.keybindingService.lookupKeybinding(entry.id));
 
 		return filteredEntries;
 	}

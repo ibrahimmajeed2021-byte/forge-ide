@@ -259,3 +259,72 @@
 .extensions-viewlet .codicon-info::before {
 	color: var(--vscode-editorInfo-foreground);
 }
+
+
+/* Forge marketplace preview v0.4.5 */
+/* Navigation stays available with Classic appearance, as an independent Forge feature. */
+.extensions-viewlet > .header > .forge-marketplace-nav {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 4px;
+	padding: 9px 0 2px;
+	box-sizing: border-box;
+}
+
+.extensions-viewlet > .header > .forge-marketplace-nav > .forge-marketplace-filter {
+	appearance: none;
+	box-sizing: border-box;
+	min-width: 0;
+	min-height: 26px;
+	padding: 4px 6px;
+	font: inherit;
+	line-height: 1.25;
+	overflow-wrap: anywhere;
+	color: var(--vscode-sideBar-foreground, var(--vscode-foreground));
+	background-color: transparent;
+	border: 1px solid var(--vscode-sideBar-border, var(--vscode-contrastBorder, transparent));
+	border-radius: var(--forge-control-radius, 6px);
+	cursor: pointer;
+}
+
+.extensions-viewlet > .header > .forge-marketplace-nav > .forge-marketplace-filter:hover {
+	background-color: var(--vscode-list-hoverBackground);
+	color: var(--vscode-list-hoverForeground, var(--vscode-foreground));
+}
+
+.extensions-viewlet > .header > .forge-marketplace-nav > .forge-marketplace-filter[aria-pressed="true"] {
+	background-color: var(--forge-control-selected, var(--vscode-list-activeSelectionBackground));
+	color: var(--forge-control-selected-ink, var(--vscode-list-activeSelectionForeground));
+	border-color: var(--forge-control-focus, var(--vscode-contrastActiveBorder, var(--vscode-focusBorder)));
+	font-weight: 600;
+}
+
+.extensions-viewlet > .header > .forge-marketplace-nav > .forge-marketplace-filter:focus-visible {
+	outline: 2px solid var(--vscode-focusBorder);
+	outline-offset: -2px;
+}
+
+@media (forced-colors: none) {
+	.monaco-workbench.forge-window-chrome:not(.hc-black, .hc-light) .extensions-viewlet {
+		.extensions-search-container > .search-box,
+		.extensions-search-container .monaco-inputbox {
+			border-radius: var(--forge-control-radius);
+		}
+
+		.monaco-list-row > .extension-list-item {
+			border-radius: var(--forge-control-radius);
+		}
+
+		.monaco-list-row:not(.selected, .focused):not(:hover) > .extension-list-item:not(.loading) {
+			box-shadow: inset 0 -1px 0 var(--vscode-sideBar-border, transparent);
+		}
+
+		.monaco-list-row.selected > .extension-list-item {
+			box-shadow: inset 2px 0 0 currentColor;
+		}
+
+		.extension-list-item .monaco-action-bar .action-item:not(.action-dropdown-item) > .extension-action.label {
+			border-radius: var(--forge-control-radius);
+		}
+	}
+}
